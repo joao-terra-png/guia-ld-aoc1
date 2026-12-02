@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registradores e contadores — Lógica Digital</title>
+<meta name="description" content="Registradores, registradores de deslocamento, contadores assíncronos e síncronos, módulo N com reset síncrono e assíncrono, anel e Johnson, com simulador passo a passo.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/lib/seq.js"></script>
+<script defer src="../js/sims/counter-sim.js"></script>
+<script defer src="../js/quiz/ld-seq.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-14">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 14</p>
+<h1>Registradores e contadores <span class="en">registers and counters</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Um flip-flop guarda um bit; n flip-flops com o mesmo clock guardam uma palavra de n bits — um <dfn class="term">registrador <span class="en">register</span></dfn>. Se a próxima palavra é calculada a partir da atual (somando 1, deslocando), temos um <dfn class="term">contador <span class="en">counter</span></dfn>. O PC do processador é um registrador que, na maior parte do tempo, conta de 4 em 4.</p>
+</section>
+
+<h2 id="registrador">1. Registradores</h2>
+<p>n flip-flops D lado a lado, com clock e reset comuns. A cada borda, a palavra D inteira é copiada para Q. Para <b>escolher</b> quando carregar, põe-se um mux 2-1 na frente de cada D: com <dfn class="term">habilitação <span class="en">enable</span></dfn> E = 1 entra o dado novo; com E = 0 entra o próprio Q (mantém). Não se deve “cortar” o clock com uma porta AND para isso: o clock atrasado e com glitches estraga a sincronia.</p>
+
+<h2 id="deslocamento">2. Registrador de deslocamento</h2>
+<p>Ligue a saída de cada flip-flop na entrada do vizinho: a cada borda, os bits andam uma posição, e um bit novo entra pela ponta. É o <dfn class="term">registrador de deslocamento <span class="en">shift register</span></dfn>, que converte dados seriais (um bit por vez, como numa porta USB) em paralelos e vice-versa.</p>
+<counter-sim kind="shift" kinds="shift" bits="4" heading="Registrador de deslocamento (entrada serial)"></counter-sim>
+
+<h2 id="assincrono">3. Contador assíncrono (ripple)</h2>
+<p>O jeito mais barato de contar: flip-flops T com T = 1, e o clock de cada um vem da <b>saída do anterior</b>. Q<sub>0</sub> inverte a cada borda; Q<sub>1</sub> inverte quando Q<sub>0</sub> cai de 1 para 0 (que é quando há “vai-um”); e assim por diante. Cada estágio divide a frequência por 2.</p>
+<p>O preço: os flip-flops não mudam juntos. De 0111 para 1000, Q<sub>0</sub> cai, depois Q<sub>1</sub>, depois Q<sub>2</sub>, depois Q<sub>3</sub> sobe — e na saída aparecem rapidamente 0110, 0100 e 0000. Um circuito que olhe essa saída pode reagir a esses valores falsos. Avance o clock e observe os valores intermediários destacados:</p>
+<counter-sim kind="ripple" kinds="ripple,ripdown" bits="4" heading="Contador assíncrono"></counter-sim>
+
+<h2 id="sincrono">4. Contador síncrono</h2>
+<p>Todos os flip-flops recebem <b>o mesmo clock</b>, e uma lógica decide quem inverte. Olhando a contagem binária, o bit i inverte quando todos os bits abaixo dele valem 1:</p>
+<p class="mono" style="text-align:center">T<sub>0</sub> = E &nbsp; T<sub>1</sub> = E·Q<sub>0</sub> &nbsp; T<sub>2</sub> = E·Q<sub>0</sub>Q<sub>1</sub> &nbsp; T<sub>3</sub> = E·Q<sub>0</sub>Q<sub>1</sub>Q<sub>2</sub></p>
+<p>E (enable) liga e desliga a contagem. Os ANDs formam uma cadeia — que é o caminho crítico do contador (<a href="16-tempo.html">lição 16</a>). Com flip-flops D, a mesma ideia vira <span class="mono">D<sub>i</sub> = Q<sub>i</sub> ⊕ T<sub>i</sub></span>, ou simplesmente <code>Q &lt;= Q + 1</code> em Verilog.</p>
+<counter-sim kind="sync" kinds="sync" bits="4" heading="Contador síncrono com flip-flops T"></counter-sim>
+<p>Outro recurso comum é a <b>carga paralela</b> (<i>load</i>): um mux na frente de cada D escolhe entre “Q + 1” e um valor externo. Com ela, o contador pode começar de qualquer número.</p>
+
+<h2 id="modulo">5. Contador módulo N</h2>
+<p>Para contar de 0 a N − 1 e voltar, detecta-se um valor e zera-se o contador. Há dois jeitos, e eles detectam valores <b>diferentes</b>:</p>
+<ul>
+  <li><b>Reset síncrono:</b> detecta <b>N − 1</b>; na próxima borda, em vez de somar, o contador vai a 0. Limpo.</li>
+  <li><b>Reset assíncrono:</b> detecta <b>N</b> e zera na hora. O valor N aparece na saída por um instante (um <i>glitch</i>), e o pulso de reset pode ser curto demais para zerar todos os flip-flops. Evite.</li>
+</ul>
+<counter-sim kind="modsync" kinds="modsync,modasync" bits="3" n="6" heading="Módulo 6: reset síncrono × assíncrono"></counter-sim>
+<p>Um contador <b>BCD</b> é um módulo 10; vários em cascata (o vai-um de um habilita o próximo) contam em decimal, dígito a dígito.</p>
+
+<h2 id="anel">6. Anel e Johnson</h2>
+<p>Um registrador de deslocamento fechado em laço também conta:</p>
+<ul>
+  <li><b>Anel</b> (<i>ring</i>): começa com um único 1, que circula. n flip-flops, n estados — a saída já é one-hot, sem precisar de decodificador.</li>
+  <li><b>Johnson</b> (anel torcido): entra o <b>inverso</b> do bit que sai. n flip-flops, 2n estados, e só um bit muda por vez.</li>
+</ul>
+<counter-sim kind="ring" kinds="ring,johnson" bits="4" heading="Contadores em anel e Johnson"></counter-sim>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Projete um contador síncrono módulo 6 (0, 1, …, 5, 0, …) com reset síncrono.</p>
+  <ol class="steps">
+    <li><b>Quantos flip-flops?</b> 2<sup>k</sup> ≥ 6 → k = 3 (Q<sub>2</sub>Q<sub>1</sub>Q<sub>0</sub>).</li>
+    <li><b>Contagem:</b> um contador síncrono de 3 bits com T<sub>0</sub> = 1, T<sub>1</sub> = Q<sub>0</sub>, T<sub>2</sub> = Q<sub>0</sub>Q<sub>1</sub>.</li>
+    <li><b>Detectar N − 1 = 5 = 101:</b> a expressão completa é <span class="mono">Q<sub>2</sub>Q<sub>1</sub>'Q<sub>0</sub></span>. Mas 110 e 111 nunca acontecem (são don't cares), e com eles basta <span class="mono">Q<sub>2</sub>Q<sub>0</sub></span>.</li>
+    <li><b>Zerar na próxima borda:</b> esse sinal entra no reset síncrono (ou, com flip-flops D, força D = 000). Em Verilog: <code>if (Q == 3'd5) Q &lt;= 0; else Q &lt;= Q + 1;</code></li>
+    <li><b>Confira</b> no simulador acima (módulo 6, reset síncrono): depois de 101 vem 000, sem valor intermediário.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld14-next,ld14-states,ld14-ripple,ld14-mod,ld14-syncT" lesson="ld-14"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Ripple tem valores falsos.</b> Nunca use a saída de um contador assíncrono para decidir algo sem esperar ela estabilizar.</li>
+    <li><b>Módulo N:</b> reset síncrono detecta N − 1; assíncrono detecta N.</li>
+    <li><b>Não ponha portas no clock</b> para habilitar: use enable (mux na entrada D).</li>
+    <li><b>Johnson tem 2n estados</b>; anel tem n; binário tem 2<sup>n</sup>.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

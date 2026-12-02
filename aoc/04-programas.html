@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RISC-V: programas, funções e pilha — AOC1</title>
+<meta name="description" content="if, else, laços e vetores em assembly RISC-V; chamada de função com jal e ret, convenção de registradores, pilha, recursão e ecall, com simulador passo a passo.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/aoc.js"></script>
+<script defer src="../js/sims/rv-run.js"></script>
+<script defer src="../js/quiz/aoc.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-04">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 4</p>
+<h1>RISC-V: programas, funções e pilha <span class="en">RISC-V assembly programming</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>O RISC-V não tem <span class="mono">if</span>, <span class="mono">for</span> nem funções: tem desvios, saltos e a memória. Esta lição mostra como as estruturas de uma linguagem de alto nível viram essas peças, como uma função é chamada e volta, e para que serve a pilha. O simulador roda os exemplos instrução por instrução, mostrando registradores, pilha e saída.</p>
+</section>
+
+<section class="box nota" id="atividades">
+  <h2 id="avaliadas">Sobre as atividades avaliadas</h2>
+  <p>As simulações <span class="mono">getting-started-asm</span>, <span class="mono">register-memory</span> e <span class="mono">string-asm</span> da disciplina valem nota. Os exemplos desta página resolvem <b>outros</b> problemas de propósito: use-os para entender as técnicas e depois escreva o seu programa do zero. Em aula ou na prova, você pode ter que explicar cada linha do que entregou, e só consegue isso quem escreveu e testou o código.</p>
+</section>
+
+<h2 id="if">1. if e if-else</h2>
+<p>A receita: teste a condição <b>negada</b> e pule o bloco “então” quando ela for verdadeira. No if-else, o bloco “então” termina com um salto incondicional por cima do “senão”.</p>
+<div class="fig-row">
+<pre class="mono">// C
+if (n % 2 == 0)
+    n = n / 2;
+else
+    n = 3*n + 1;</pre>
+<pre class="mono">    andi t1, s0, 1      # t1 = n % 2
+    bnez t1, impar      # condição negada
+    srai s0, s0, 1      # então: n = n / 2
+    j    depois         # pula o senão
+impar:
+    slli t2, s0, 1      # senão: n = 3n + 1
+    add  s0, s0, t2
+    addi s0, s0, 1
+depois:</pre>
+</div>
+<p>Truques usados aqui: <span class="mono">andi x, n, 1</span> isola o bit 0 (resto da divisão por 2); <span class="mono">srai</span> divide por 2 (deslocamento aritmético, mantém o sinal); <span class="mono">slli</span> por 1 multiplica por 2. O RV32I não tem multiplicação: ela é da extensão M (<a href="09-muldiv.html">lição 9</a>).</p>
+
+<h2 id="lacos">2. Laços</h2>
+<p>Um <span class="mono">while</span> testa a condição no começo e volta com um <span class="mono">j</span> no fim. Um <span class="mono">do…while</span> testa no fim e economiza o salto. Um <span class="mono">for</span> é um while com inicialização e incremento.</p>
+<div class="fig-row">
+<pre class="mono">// C
+for (i = 1; i &lt; n; i++)
+    corpo;</pre>
+<pre class="mono">    li   t0, 1          # i = 1
+laco:
+    bge  t0, s1, fim    # sai se i >= n
+    ...                 # corpo
+    addi t0, t0, 1      # i++
+    j    laco
+fim:</pre>
+</div>
+
+<h2 id="vetores">3. Vetores</h2>
+<p>O endereço de <span class="mono">v[i]</span> é <span class="mono">base + i × tamanho</span>. Para int, <span class="mono">base + 4i</span>: um <span class="mono">slli t1, t0, 2</span> faz o × 4, um <span class="mono">add</span> soma a base, e o <span class="mono">lw</span> lê com deslocamento 0. Outra forma é andar com um ponteiro: somar 4 ao endereço a cada volta.</p>
+
+<h2 id="funcoes">4. Funções</h2>
+<ul>
+  <li><span class="mono">jal ra, f</span> guarda o endereço de retorno (PC + 4) em <span class="mono">ra</span> e desvia para f.</li>
+  <li><span class="mono">ret</span> (= <span class="mono">jalr zero, 0(ra)</span>) volta para o endereço em ra.</li>
+  <li>Argumentos vão em <span class="mono">a0–a7</span>; o resultado volta em <span class="mono">a0</span> (e <span class="mono">a1</span>).</li>
+  <li><b>t0–t6 são de quem chama</b> (<span class="en">caller-saved</span>): a função pode destruí-los. Se você precisa de um t depois da chamada, salve antes.</li>
+  <li><b>s0–s11 são de quem é chamado</b> (<span class="en">callee-saved</span>): se a função usar um s, ela o guarda no começo e devolve o valor original antes do ret.</li>
+</ul>
+
+<h2 id="pilha">5. A pilha</h2>
+<p>Não há push e pop no RISC-V: a pilha é uma região da memória apontada por <span class="mono">sp</span>, que <b>cresce para baixo</b>. Para guardar três registradores:</p>
+<pre class="mono">addi sp, sp, -12     # abre 3 palavras
+sw   ra, 8(sp)
+sw   s0, 4(sp)
+sw   s1, 0(sp)
+...                  # corpo da função
+lw   s1, 0(sp)       # restaura
+lw   s0, 4(sp)
+lw   ra, 8(sp)
+addi sp, sp, 12      # fecha o espaço (sp volta ao valor original)
+ret</pre>
+<p>Uma função que chama outra <b>precisa</b> salvar ra, porque o jal interno escreve em ra. Uma função “folha” (que não chama ninguém) e só usa temporários não precisa de pilha.</p>
+
+<h2 id="ecall">6. Chamadas de sistema</h2>
+<p><span class="mono">ecall</span> pede um serviço ao sistema operacional. O número do serviço vai em <span class="mono">a7</span> e os argumentos em <span class="mono">a0</span>, <span class="mono">a1</span>…. O simulador entende quatro: 1 imprime o inteiro de a0, 4 imprime o texto que começa no endereço a0, 11 imprime o caractere de a0 e 10 encerra.</p>
+
+<h2 id="simulador">7. Simulador</h2>
+<p>Escolha um exemplo e avance com “Passo” (ou a seta →). A linha destacada é a <b>próxima</b> instrução. Observe a pilha no exemplo de funções: ela desce 12 bytes ao entrar em <span class="mono">somaq</span> e volta ao sair. No de recursão, cada chamada empilha mais 8 bytes.</p>
+<rv-run>
+<script type="application/json">{
+ "title": "Rodando um programa, instrução por instrução",
+ "start": "maior do vetor",
+ "examples": {
+  "maior do vetor": "# Maior elemento de um vetor de 6 ints\n.data\nvetor:  .word 12, -3, 47, 8, 51, 20\n.text\n        la   s0, vetor        # s0 = endereço de vetor[0]\n        li   s1, 6            # s1 = n\n        lw   a0, 0(s0)        # a0 = maior até agora = vetor[0]\n        li   t0, 1            # t0 = i = 1\nlaco:   bge  t0, s1, fim      # sai quando i >= n\n        slli t1, t0, 2        # t1 = 4·i\n        add  t1, s0, t1       # t1 = endereço de vetor[i]\n        lw   t2, 0(t1)        # t2 = vetor[i]\n        ble  t2, a0, prox     # se vetor[i] <= maior, pula\n        mv   a0, t2           # maior = vetor[i]\nprox:   addi t0, t0, 1        # i++\n        j    laco\nfim:    li   a7, 1            # serviço 1: imprime o inteiro em a0\n        ecall\n        li   a7, 10           # serviço 10: encerra\n        ecall",
+  "if-else e while (Collatz)": "# Quantos passos até n chegar a 1?\n# while (n != 1) { if (n par) n = n/2; else n = 3n+1; passos++; }\n        li   s0, 7            # n\n        li   s1, 0            # passos\nenquanto:\n        li   t0, 1\n        beq  s0, t0, fim      # condição do while (negada)\n        andi t1, s0, 1        # t1 = n % 2\n        bnez t1, impar        # if negado: se ímpar, pula o \"then\"\n        srai s0, s0, 1        # then: n = n / 2\n        j    depois           # pula o else\nimpar:  slli t2, s0, 1        # else: n = 3n + 1\n        add  s0, s0, t2\n        addi s0, s0, 1\ndepois: addi s1, s1, 1        # passos++\n        j    enquanto\nfim:    mv   a0, s1\n        li   a7, 1\n        ecall\n        li   a7, 10\n        ecall",
+  "funções e pilha": "main:   li   a0, 4\n        jal  ra, somaq        # a0 = 1² + 2² + 3² + 4²\n        li   a7, 1\n        ecall\n        li   a7, 10\n        ecall\n\n# somaq(n): chama outra função, então salva ra; usa s0 e s1, então os preserva\nsomaq:  addi sp, sp, -12      # abre 3 palavras na pilha\n        sw   ra, 8(sp)\n        sw   s0, 4(sp)\n        sw   s1, 0(sp)\n        mv   s0, a0           # s0 = n (contador)\n        li   s1, 0            # s1 = soma\nsq_laco:\n        beqz s0, sq_fim\n        mv   a0, s0           # argumento\n        jal  ra, quadrado     # a0 = s0 · s0\n        add  s1, s1, a0\n        addi s0, s0, -1\n        j    sq_laco\nsq_fim: mv   a0, s1           # valor de retorno\n        lw   s1, 0(sp)        # restaura na ordem inversa\n        lw   s0, 4(sp)\n        lw   ra, 8(sp)\n        addi sp, sp, 12       # fecha o espaço\n        ret\n\n# quadrado(x): função folha, só usa temporários (não precisa de pilha)\nquadrado:\n        mv   t0, a0           # repete x vezes\n        li   t1, 0\nq_laco: beqz t0, q_fim\n        add  t1, t1, a0\n        addi t0, t0, -1\n        j    q_laco\nq_fim:  mv   a0, t1\n        ret",
+  "recursão": "main:   li   a0, 4\n        jal  ra, soma         # a0 = soma(4) = 4 + 3 + 2 + 1\n        li   a7, 1\n        ecall\n        li   a7, 10\n        ecall\n\n# soma(n) = n + soma(n − 1); soma(0) = 0\nsoma:   bnez a0, recursa\n        ret                   # caso base: a0 já vale 0\nrecursa:\n        addi sp, sp, -8\n        sw   ra, 4(sp)        # a chamada abaixo vai sobrescrever ra\n        sw   a0, 0(sp)        # e a0 também: guarda n\n        addi a0, a0, -1\n        jal  ra, soma         # a0 = soma(n − 1)\n        lw   t0, 0(sp)        # t0 = n\n        add  a0, a0, t0\n        lw   ra, 4(sp)\n        addi sp, sp, 8\n        ret"
+ }
+}</script>
+</rv-run>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: a pilha na recursão</h2>
+  <p>No exemplo “recursão”, <span class="mono">soma(4)</span> chama <span class="mono">soma(3)</span>, que chama <span class="mono">soma(2)</span>… Quanto o sp desce, e por que cada chamada guarda a0?</p>
+  <ol class="steps">
+    <li>Cada chamada com n ≠ 0 abre 8 bytes: ra e n. As chamadas com n = 4, 3, 2 e 1 empilham; a com n = 0 é o caso base e volta sem mexer na pilha.</li>
+    <li>São 4 × 8 = 32 bytes: o sp desce de 0x400 até <b>0x3E0</b>. Confira no simulador, avançando até o caso base.</li>
+    <li><b>Por que guardar ra?</b> O <span class="mono">jal ra, soma</span> de dentro sobrescreve ra. Sem guardar, o ret de soma(4) voltaria para dentro da própria soma, e não para main.</li>
+    <li><b>Por que guardar a0?</b> a0 é argumento e também resultado: depois da chamada, a0 vale soma(n − 1), e o n se perdeu. Por isso ele é relido da pilha (<span class="mono">lw t0, 0(sp)</span>) antes da soma.</li>
+    <li>Na volta, cada nível soma o seu n: 0 + 1 + 2 + 3 + 4 = <b>10</b>, e o sp sobe de volta a 0x400.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc04-trace,aoc04-call,aoc04-stack" lesson="aoc-04"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Condição do if</b>: o desvio pula o bloco, então teste o contrário do que está no if.</li>
+    <li><b>Índice × endereço.</b> v[3] de um vetor de int está em base + 12, não em base + 3.</li>
+    <li><b>Esquecer de salvar ra</b> numa função que chama outra faz o programa voltar para o lugar errado (muitas vezes, laço infinito).</li>
+    <li><b>Desequilibrar a pilha.</b> Todo <span class="mono">addi sp, sp, -k</span> precisa de um <span class="mono">addi sp, sp, k</span> antes do ret, em todos os caminhos.</li>
+    <li><b>Confiar em t depois de uma chamada.</b> A função chamada pode ter mudado qualquer t.</li>
+    <li><b>Terminar o programa.</b> Sem ecall 10 (ou ebreak), o processador segue executando o que vier depois na memória.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

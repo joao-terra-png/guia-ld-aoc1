@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiplicação e divisão — AOC1</title>
+<meta name="description" content="Multiplicação por somas e deslocamentos (algoritmos 1, 2 e 3), multiplicador paralelo, divisão com restauração, números negativos e as instruções da extensão M do RISC-V, com simulador passo a passo.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/aoc.js"></script>
+<script defer src="../js/sims/arith-sim.js"></script>
+<script defer src="../js/quiz/aoc.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-09">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 9</p>
+<h1>Multiplicação e divisão <span class="en">integer multiplication and division</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>A <a href="05-ula.html">ULA</a> soma e subtrai em um ciclo. Multiplicar e dividir são operações bem mais caras, e o hardware faz isso como você faz no papel: <b>somas (ou subtrações) e deslocamentos repetidos</b>, comandados por uma pequena máquina de estados. Esta lição mostra os algoritmos que o hardware usa, para você conseguir preencher as tabelas passo a passo que aparecem nas provas.</p>
+</section>
+
+<h2 id="papel">1. Multiplicação no papel, em binário</h2>
+<p>Em binário, cada dígito do multiplicador é 0 ou 1. Então cada linha parcial é <b>zero</b> ou <b>o próprio multiplicando deslocado</b>:</p>
+<pre class="mono">      0110     (6, multiplicando)
+    × 0101     (5, multiplicador)
+    ------
+      0110     bit 0 = 1: copia
+     0000      bit 1 = 0: zero
+    0110       bit 2 = 1: copia, deslocado 2
+   0000        bit 3 = 0
+   -------
+   0011110     = 30</pre>
+<p>O produto de dois números de n bits tem até <b>2n bits</b>. Em cada passo o hardware só precisa: olhar o próximo bit do multiplicador, somar o multiplicando (já alinhado) se o bit for 1 e deslocar para o próximo passo. Os três algoritmos abaixo fazem isso; muda o que se desloca e o tamanho de cada peça.</p>
+
+<h2 id="algoritmos">2. Os três algoritmos</h2>
+<table>
+  <thead><tr><th></th><th>Algoritmo 1</th><th>Algoritmo 2</th><th>Algoritmo 3</th></tr></thead>
+  <tbody>
+    <tr><td>multiplicando</td><td>2n bits, anda para a <b>esquerda</b></td><td>n bits, parado</td><td>n bits, parado</td></tr>
+    <tr><td>ULA</td><td>2n bits</td><td>n bits</td><td>n bits</td></tr>
+    <tr><td>produto</td><td>2n bits, só recebe somas</td><td>2n bits, anda para a <b>direita</b></td><td>2n bits, anda para a direita e <b>começa com o multiplicador</b> na metade direita</td></tr>
+    <tr><td>multiplicador</td><td>n bits, anda para a direita</td><td>n bits, anda para a direita</td><td>não existe (mora no produto)</td></tr>
+    <tr><td>bit testado</td><td>Multiplicador₀</td><td>Multiplicador₀</td><td>Produto₀</td></tr>
+    <tr><td>a soma vai para</td><td>o produto inteiro</td><td>a metade esquerda do produto</td><td>a metade esquerda do produto</td></tr>
+  </tbody>
+</table>
+<p>Do 1 para o 2: em vez de andar com o multiplicando para a esquerda, o produto anda para a direita. O alinhamento relativo é o mesmo, mas metade da ULA de 2n bits só somava zeros, e agora ela cai para n bits. Do 2 para o 3: a metade direita do produto começa vazia e vai enchendo, enquanto o multiplicador vai perdendo bits pela direita; os dois juntos sempre somam 2n bits. Então o multiplicador vai <b>dentro</b> do produto, e um registrador some.</p>
+<muldiv-sim op="m3" a="6" b="5"></muldiv-sim>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: 6 × 5 com o algoritmo 3 (4 bits)</h2>
+  <p>Multiplicando = 0110. Produto começa com o multiplicador na metade direita: <span class="mono">0000 0101</span>.</p>
+  <ol class="steps">
+    <li><b>Iteração 1:</b> Produto₀ = 1 → metade esquerda += 0110: <span class="mono">0110 0101</span>. Shift right: <span class="mono">0011 0010</span>.</li>
+    <li><b>Iteração 2:</b> Produto₀ = 0 → nada a somar. Shift right: <span class="mono">0001 1001</span>.</li>
+    <li><b>Iteração 3:</b> Produto₀ = 1 → metade esquerda += 0110: 0001 + 0110 = 0111, <span class="mono">0111 1001</span>. Shift right: <span class="mono">0011 1100</span>.</li>
+    <li><b>Iteração 4:</b> Produto₀ = 0 → nada. Shift right: <span class="mono">0001 1110</span>.</li>
+    <li><b>Resultado:</b> <span class="mono">0001 1110</span> = 30 ✓. Os bits testados foram 1, 0, 1, 0: os bits de 0101 de trás para a frente.</li>
+  </ol>
+</section>
+
+<h3 id="desempenho">Quanto tempo leva?</h3>
+<p>São n repetições de “testa, soma, desloca”: para 32 bits, dezenas de ciclos, contra 1 ciclo de um add. O algoritmo 3 não muda o número de passos, mas usa menos hardware e lógica mais simples, o que permite um clock mais rápido.</p>
+
+<h2 id="paralelo">3. Multiplicador paralelo</h2>
+<p>Dá para gerar todas as linhas parciais de uma vez: cada bit aᵢ·bⱼ é uma porta AND. Com n bits são n² portas, e uma árvore de somadores soma as linhas. É rápido (não espera n passos), mas gasta muito mais hardware. É o que processadores reais usam, muitas vezes em pipeline.</p>
+
+<h2 id="sinal">4. Com sinal</h2>
+<p>O jeito mais simples: multiplicar os valores absolutos e aplicar o sinal no fim, <span class="mono">sinal = Sa XOR Sb</span>. Também dá para multiplicar direto em C2, desde que os deslocamentos estendam o sinal.</p>
+
+<h2 id="divisao">5. Divisão com restauração</h2>
+<p>A divisão é a conta de chave do papel: “cabe ou não cabe?”. O hardware descobre se cabe <b>subtraindo</b>; se o resto ficar negativo, não cabia, e ele <b>restaura</b> o valor somando de volta.</p>
+<ol>
+  <li>Início: quociente = 0; resto = dividendo; o divisor começa na <b>metade esquerda</b> de um registrador de 2n bits.</li>
+  <li>Resto = resto − divisor.</li>
+  <li>Se resto ≥ 0: quociente recebe 1 pela direita (shift left com 1). Se resto &lt; 0: restaura (resto + divisor) e o quociente recebe 0.</li>
+  <li>Shift right no divisor.</li>
+  <li>Repete <b>n + 1</b> vezes. A primeira subtração nunca cabe, porque o divisor começa deslocado n casas.</li>
+</ol>
+<p>A divisão pode ser otimizada como a multiplicação: o resto anda para a esquerda em vez de o divisor andar para a direita, a ULA cai para n bits, e o quociente vai sendo guardado na metade direita do registrador do resto. O circuito fica praticamente igual ao do algoritmo 3, e o mesmo hardware faz as duas operações.</p>
+<muldiv-sim op="div" a="13" b="4" heading="Divisão passo a passo"></muldiv-sim>
+
+<section class="box exemplo">
+  <h2 id="exemplo-div">Exemplo resolvido: 13 ÷ 4 (4 bits)</h2>
+  <p>Resto = <span class="mono">0000 1101</span>, divisor = <span class="mono">0100 0000</span>, quociente = 0000.</p>
+  <ol class="steps">
+    <li><b>Repetições 1, 2 e 3:</b> o divisor (64, 32, 16) é maior que 13. A subtração dá negativo (aparece em C2, começando com 1: <span class="mono">1100 1101</span> na primeira), restaura e o quociente recebe 0. O divisor anda: 0010 0000, depois 0001 0000, depois 0000 1000.</li>
+    <li><b>Repetição 4:</b> 13 − 8 = 5 ≥ 0 → quociente = 0001. Divisor → 0000 0100.</li>
+    <li><b>Repetição 5:</b> 5 − 4 = 1 ≥ 0 → quociente = 0011. Divisor → 0000 0010.</li>
+    <li><b>Fim</b> (n + 1 = 5 repetições): quociente = 0011 = <b>3</b>, resto = 0000 0001 = <b>1</b>. Confere: 3 × 4 + 1 = 13 ✓.</li>
+  </ol>
+</section>
+
+<h3 id="negativos">Divisão com negativos</h3>
+<p>Divide-se os valores absolutos e depois se ajustam os sinais, com a convenção: <b>o quociente é negativo se os sinais forem diferentes</b>, e <b>o resto tem o sinal do dividendo</b>. Exemplos: 9 ÷ −4 = −2 resto 1; −9 ÷ 4 = −2 resto −1; −9 ÷ −4 = 2 resto −1. Confira: −2 × 4 + (−1) = −9. Assim o valor absoluto do quociente não depende dos sinais.</p>
+
+<h2 id="riscv">6. No RISC-V: a extensão M</h2>
+<p>Multiplicação e divisão não fazem parte do RV32I: estão na extensão <b>M</b> (RV32M). Todas são tipo R.</p>
+<table>
+  <thead><tr><th>Instrução</th><th>rd recebe</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">mul rd, rs1, rs2</td><td>os 32 bits de <b>baixo</b> do produto</td></tr>
+    <tr><td class="mono">mulh / mulhu / mulhsu</td><td>os 32 bits de <b>cima</b> do produto (com sinal × com sinal, sem × sem, com × sem)</td></tr>
+    <tr><td class="mono">div / divu</td><td>quociente, com e sem sinal</td></tr>
+    <tr><td class="mono">rem / remu</td><td>resto, com e sem sinal</td></tr>
+  </tbody>
+</table>
+<p>O produto completo de 64 bits sai com um <span class="mono">mulh</span> (parte alta) e um <span class="mono">mul</span> (parte baixa). Dividir por zero <b>não</b> gera exceção no RISC-V: o resultado é um valor fixo definido pela especificação, e cabe ao programa testar o divisor antes.</p>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc09-mul,aoc09-div,aoc09-md" lesson="aoc-09"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>No algoritmo 3, o bit testado é Produto₀</b>, não o do multiplicando, e o produto começa com o multiplicador, não com zero.</li>
+    <li><b>Na tabela, uma linha por ação:</b> soma (ou “nada a somar”) e cada deslocamento em linhas separadas. Repita n vezes.</li>
+    <li><b>Some na metade esquerda</b> nos algoritmos 2 e 3, não no produto inteiro.</li>
+    <li><b>Divisão: n + 1 repetições</b>, não n.</li>
+    <li><b>Resto negativo aparece em C2</b> no registrador antes de restaurar; não “corrija” o valor na tabela.</li>
+    <li><b>mul dá só a metade de baixo.</b> Se o produto não couber em 32 bits, a parte de cima se perde sem aviso.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 segmentos, comparadores, deslocadores e ULA — Lógica Digital</title>
+<meta name="description" content="Blocos combinacionais: conversor para display de 7 segmentos, comparadores por igualdade e por subtração, deslocadores e barrel shifter, ULA e os operadores do Verilog, com simuladores.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/boolmin.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/sims/block-sim.js"></script>
+<script defer src="../js/quiz/ld-comb.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-12">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 12</p>
+<h1>7 segmentos, comparadores, deslocadores e ULA <span class="en">building blocks</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Com portas, mux e decodificadores já dá para montar os <b>blocos</b> que aparecem em todo sistema digital: mostrar um número num display, comparar dois números, deslocar bits e fazer contas. A <dfn class="term">ULA <span class="en">arithmetic logic unit, ALU</span></dfn> junta várias operações num bloco só e é o coração do processador que você vai montar em AOC.</p>
+</section>
+
+<h2 id="seg7">1. Display de 7 segmentos</h2>
+<p>O display tem sete LEDs em forma de 8, chamados de <b>a</b> a <b>g</b>: a em cima, b e c à direita (de cima para baixo), d embaixo, e e f à esquerda (de baixo para cima) e g no meio. Um conversor recebe 4 bits e acende os segmentos do dígito. São <b>sete funções de 4 variáveis</b>, uma por segmento — cada uma com sua tabela-verdade e seu mapa de Karnaugh.</p>
+<seg7-sim></seg7-sim>
+<p>Clique num segmento para ver em quais dígitos ele acende e a expressão mínima. Dois detalhes práticos:</p>
+<ul>
+  <li><b>Ativo em baixo:</b> nas placas DE (Altera/Intel), o segmento acende com <b>0</b>. Use o botão do simulador para ver a mudança: cada função vira o seu complemento.</li>
+  <li><b>Só decimal (BCD):</b> se a entrada nunca passa de 9, as linhas 10 a 15 são <b>don't care</b>, e os mapas de Karnaugh ficam bem menores (<a href="06-karnaugh.html">lição 6</a>).</li>
+</ul>
+
+<h2 id="comparador">2. Comparadores</h2>
+<p><b>Igualdade.</b> Dois números são iguais quando todos os bits são iguais. Bit a bit, igualdade é XNOR; depois, um AND de todos:</p>
+<p class="mono" style="text-align:center">(A = B) = (a<sub>3</sub> ⊙ b<sub>3</sub>)(a<sub>2</sub> ⊙ b<sub>2</sub>)(a<sub>1</sub> ⊙ b<sub>1</sub>)(a<sub>0</sub> ⊙ b<sub>0</sub>)</p>
+<p><b>Maior/menor por subtração.</b> Calcule A − B com o somador/subtrator da <a href="09-somadores.html">lição 9</a> e olhe as flags:</p>
+<table>
+  <thead><tr><th></th><th>sem sinal</th><th>com sinal (complemento de 2)</th></tr></thead>
+  <tbody>
+    <tr><td>A = B</td><td colspan="2" style="text-align:center">Z = 1 (resultado zero)</td></tr>
+    <tr><td>A &lt; B</td><td>c<sub>n</sub> = 0 (houve “empréstimo”)</td><td>N ⊕ V = 1</td></tr>
+    <tr><td>A ≥ B</td><td>c<sub>n</sub> = 1</td><td>N ⊕ V = 0</td></tr>
+  </tbody>
+</table>
+<p>Por que N ⊕ V? Sem overflow, o sinal do resultado (N) diz se A − B é negativo. Com overflow, o resultado “deu a volta” e o sinal está trocado — o XOR com V desfaz a troca.</p>
+<alu-sim tab="cmp"></alu-sim>
+
+<h2 id="deslocador">3. Deslocadores e barrel shifter</h2>
+<p>Deslocar bits é multiplicar ou dividir por potências de 2. Há três sabores:</p>
+<ul>
+  <li><b>Lógico à esquerda</b> (<code>&lt;&lt;</code>): entra 0 pela direita. Multiplica por 2<sup>k</sup> (se não estourar).</li>
+  <li><b>Lógico à direita</b> (<code>&gt;&gt;</code>): entra 0 pela esquerda. Divide por 2<sup>k</sup> números <b>sem sinal</b>.</li>
+  <li><b>Aritmético à direita</b> (<code>&gt;&gt;&gt;</code> com <code>signed</code>): entra uma cópia do bit de sinal. Divide por 2<sup>k</sup> números <b>com sinal</b>, arredondando para baixo.</li>
+</ul>
+<p>Na <b>rotação</b>, o bit que sai por um lado volta pelo outro. O <dfn class="term">barrel shifter</dfn> desloca de qualquer quantidade em um só passo: cada bit de saída é um mux que escolhe entre os bits de entrada, com a quantidade S como seleção.</p>
+<alu-sim tab="shift"></alu-sim>
+
+<h2 id="ula">4. A ULA</h2>
+<p>Uma ULA recebe dois operandos A e B e um código de operação S. A ideia mais simples de entender (e de descrever em Verilog) é: <b>calcule todas as operações em paralelo e use um multiplexador</b>, controlado por S, para escolher qual vai para a saída F. A ferramenta de síntese depois compartilha o que puder (soma e subtração, por exemplo, usam o mesmo somador).</p>
+<alu-sim tab="alu"></alu-sim>
+<div class="box nota"><h3>Pense antes de escrever a sua</h3><p>Descrever uma ULA é atividade de laboratório, então aqui ficam as perguntas, não o código. Que estrutura do Verilog (da <a href="10-mux.html#verilog">lição 10</a>) faz o papel do mux controlado por S? Quantos bits precisa ter o resultado de uma soma de 4 bits para não perder o vai-um? Como garantir que todo valor de S produz alguma saída? Se você sabe responder, sabe explicar o seu código para o professor.</p></div>
+
+<h2 id="operadores">5. Os operadores do Verilog</h2>
+<p>Quase todos os blocos desta lição saem de um operador do Verilog. Em ordem de precedência, do maior para o menor:</p>
+<div class="wide" style="overflow-x:auto">
+<table>
+  <thead><tr><th>tipo</th><th>operadores</th><th>resultado</th></tr></thead>
+  <tbody>
+    <tr><td>unários, redução</td><td class="mono">! ~ - &amp; ~&amp; | ~| ^ ~^</td><td><code>~</code> inverte bit a bit; <code>&amp;A</code> etc. reduzem a 1 bit</td></tr>
+    <tr><td>aritméticos</td><td class="mono">* / %, depois + -</td><td>somador, subtrator (<code>*</code> gera multiplicador; evite <code>/</code> e <code>%</code> fora de potências de 2)</td></tr>
+    <tr><td>deslocamento</td><td class="mono">&lt;&lt; &gt;&gt; &lt;&lt;&lt; &gt;&gt;&gt;</td><td>deslocador</td></tr>
+    <tr><td>relacionais</td><td class="mono">&lt; &lt;= &gt; &gt;=</td><td>comparador (1 bit)</td></tr>
+    <tr><td>igualdade</td><td class="mono">== !=</td><td>comparador de igualdade (1 bit)</td></tr>
+    <tr><td>bit a bit</td><td class="mono">&amp;, depois ^ ~^, depois |</td><td>portas, uma por bit</td></tr>
+    <tr><td>lógicos</td><td class="mono">&amp;&amp;, depois ||</td><td>verdadeiro/falso (1 bit)</td></tr>
+    <tr><td>condicional</td><td class="mono">?:</td><td>multiplexador</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Concatenação <code>{ }</code> e replicação <code>{n{ }}</code> não são bem operadores: só religam fios, sem gerar portas.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Compare A = <span class="mono">0101</span> e B = <span class="mono">1001</span> por subtração, como números <b>sem sinal</b> e <b>com sinal</b>.</p>
+  <ol class="steps">
+    <li><b>A − B = A + B' + 1:</b> <span class="mono">0101 + 0110 + 1 = 1100</span>. Vai-uns: c<sub>1</sub> = c<sub>2</sub> = c<sub>3</sub> = 1, c<sub>4</sub> = 0.</li>
+    <li><b>Flags:</b> Z = 0 (não é zero), N = 1 (bit mais alto), V = c<sub>3</sub> ⊕ c<sub>4</sub> = 1.</li>
+    <li><b>Sem sinal</b> (5 e 9): c<sub>4</sub> = 0 → <b>A &lt; B</b>. Confere: 5 &lt; 9.</li>
+    <li><b>Com sinal</b> (5 e −7): N ⊕ V = 1 ⊕ 1 = 0 e Z = 0 → <b>A &gt; B</b>. Confere: 5 &gt; −7. O resultado 1100 (−4) está errado, porque 5 − (−7) = 12 não cabe em 4 bits; o V avisa e corrige a conclusão.</li>
+    <li><b>Lição:</b> os mesmos bits, a mesma subtração, conclusões opostas. Por isso o processador tem instruções diferentes para comparar com e sem sinal (<code>slt</code> e <code>sltu</code> no RISC-V).</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld12-seg,ld12-shift,ld12-reduce,ld12-cmp" lesson="ld-12"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Display ativo em baixo.</b> Na placa, 0 acende. Se tudo aparece “negativo”, inverta as saídas.</li>
+    <li><b><code>&gt;&gt;&gt;</code> só é aritmético com <code>signed</code>.</b> Num vetor sem sinal, ele age igual a <code>&gt;&gt;</code>.</li>
+    <li><b>Comparar com e sem sinal são coisas diferentes.</b> Em Verilog, declare <code>signed</code> quando os números têm sinal; senão, <code>&lt;</code> compara como sem sinal.</li>
+    <li><b>Largura do resultado.</b> <code>A + B</code> de 4 bits atribuído a 4 bits perde o vai-um; use <code>{c, S} = A + B</code> com 5 bits.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

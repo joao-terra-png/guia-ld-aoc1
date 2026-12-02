@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline — AOC1</title>
+<meta name="description" content="Pipeline de 5 estágios no RISC-V: contas de clock, latência e vazão, diagrama de pipeline, conflitos de dados e de controle, encaminhamento e paradas, com simulador que roda programas de verdade.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/aoc.js"></script>
+<script defer src="../js/sims/pipe-sim.js"></script>
+<script defer src="../js/quiz/aoc.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-08">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 8</p>
+<h1>Pipeline <span class="en">pipelining</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Pense num bandejão com cinco balcões: arroz, feijão, salada, carne, suco. Cada pessoa leva o mesmo tempo para passar por todos, mas, com uma pessoa em cada balcão, sai uma bandeja pronta a cada “passo” da fila. O <dfn class="term">pipeline <span class="en">pipelining</span></dfn> faz o mesmo com as instruções: divide o trabalho em cinco estágios e põe uma instrução diferente em cada um. Nenhuma instrução fica mais rápida, mas terminam muito mais instruções por segundo.</p>
+</section>
+
+<h2 id="estagios">1. Os cinco estágios</h2>
+<table>
+  <thead><tr><th>Estágio</th><th>Nome</th><th>O que faz</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">IF</td><td>busca <span class="en">instruction fetch</span></td><td>lê a instrução no PC e calcula PC + 4</td></tr>
+    <tr><td class="mono">ID</td><td>decodificação <span class="en">instruction decode</span></td><td>lê os registradores e gera os sinais de controle</td></tr>
+    <tr><td class="mono">EX</td><td>execução <span class="en">execute</span></td><td>ULA: conta, endereço ou comparação do desvio</td></tr>
+    <tr><td class="mono">MEM</td><td>memória <span class="en">memory access</span></td><td>lw lê, sw escreve; os outros só passam</td></tr>
+    <tr><td class="mono">WB</td><td>escrita <span class="en">write back</span></td><td>escreve o resultado em rd</td></tr>
+  </tbody>
+</table>
+<p>Entre um estágio e o seguinte há um <dfn class="term">registrador de pipeline <span class="en">pipeline register</span></dfn> (IF/ID, ID/EX, EX/MEM, MEM/WB). Ele guarda tudo o que a instrução vai precisar adiante, inclusive o número de rd e os sinais de controle: quando ela chegar ao WB, o estágio ID já estará com outra instrução.</p>
+
+<h2 id="contas">2. As contas que mais caem</h2>
+<p>Exemplo com números inventados: IF 250 ps, ID 150 ps, EX 200 ps, MEM 300 ps, WB 100 ps.</p>
+<table>
+  <thead><tr><th></th><th>Sem pipeline (monociclo)</th><th>Com pipeline</th></tr></thead>
+  <tbody>
+    <tr><td>período do clock</td><td>soma = <b>1000 ps</b></td><td>o estágio mais lento = <b>300 ps</b></td></tr>
+    <tr><td>latência de uma instrução</td><td>1000 ps</td><td>5 × 300 = <b>1500 ps</b> (piorou!)</td></tr>
+    <tr><td>n instruções</td><td>n × 1000 ps</td><td>(5 + n − 1) × 300 ps</td></tr>
+    <tr><td>100 instruções</td><td>100 000 ps</td><td>104 × 300 = 31 200 ps (3,2× mais rápido)</td></tr>
+  </tbody>
+</table>
+<p>Para muitas instruções, o ganho tende à razão entre os períodos (1000 / 300 ≈ 3,3). Ele seria 5 se os estágios fossem iguais: <b>estágios desbalanceados</b> desperdiçam tempo, porque todo estágio dura o período do mais lento.</p>
+
+<h2 id="diagrama">3. O diagrama</h2>
+<p>Linhas são instruções, colunas são ciclos. Sem paradas, a instrução k entra no IF no ciclo k; no ciclo c ela está no estágio número <span class="mono">c − k + 1</span> (1 = IF … 5 = WB). Depois que o pipeline enche, termina uma instrução por ciclo.</p>
+
+<h2 id="conflitos">4. Conflitos</h2>
+<p>Às vezes a próxima instrução não pode entrar no ciclo previsto. Esses casos são os <dfn class="term">conflitos <span class="en">hazards</span></dfn>:</p>
+<ul>
+  <li><b>Estrutural</b>: dois estágios querem o mesmo recurso. Resolvido duplicando: memória de instruções separada da de dados, e banco de registradores que escreve na 1ª metade do ciclo e lê na 2ª.</li>
+  <li><b>De dados</b>: uma instrução precisa de um valor que a anterior ainda não escreveu (leitura depois de escrita, <span class="en">RAW</span>).</li>
+  <li><b>De controle</b>: depois de um desvio, não se sabe qual instrução buscar até o desvio ser decidido.</li>
+</ul>
+
+<h3 id="dados">Conflitos de dados: paradas e encaminhamento</h3>
+<p><b>Sem nada especial</b>, quem lê precisa estar no ID no mesmo ciclo em que quem escreve está no WB. Instruções vizinhas perdem 2 ciclos: são as <dfn class="term">paradas <span class="en">stalls</span></dfn>, ou bolhas.</p>
+<p>Com <dfn class="term">encaminhamento <span class="en">forwarding / bypassing</span></dfn>, o resultado de uma conta, que já existe no fim do EX, é levado direto da saída do EX/MEM (ou do MEM/WB) para a entrada da ULA da instrução seguinte. Dependências entre instruções de ULA não param mais.</p>
+<p>O <b>lw</b> é a exceção: o dado só existe no fim do MEM. Se a instrução logo depois o usa (o <dfn class="term">load-use</dfn>), ainda é preciso 1 parada.</p>
+<table>
+  <thead><tr><th>Quem produz</th><th>Distância até quem usa</th><th>Paradas sem encaminhamento</th><th>Paradas com encaminhamento</th></tr></thead>
+  <tbody>
+    <tr><td>instrução de ULA</td><td>1 (logo depois)</td><td>2</td><td>0</td></tr>
+    <tr><td>instrução de ULA</td><td>2</td><td>1</td><td>0</td></tr>
+    <tr><td>lw</td><td>1</td><td>2</td><td><b>1</b></td></tr>
+    <tr><td>lw</td><td>2</td><td>1</td><td>0</td></tr>
+    <tr><td>qualquer</td><td>3 ou mais</td><td>0</td><td>0</td></tr>
+  </tbody>
+</table>
+<p>O compilador ainda pode <b>reordenar</b> instruções independentes para afastar o uso de um lw, desde que o resultado do programa não mude.</p>
+
+<h3 id="controle">Conflitos de controle: desvios</h3>
+<p>No pipeline da disciplina, um desvio só é decidido no fim do EX. Enquanto isso, as duas instruções seguintes já foram buscadas. A estratégia mais simples é <b>prever “não desvia”</b>: continuar buscando em sequência e, se o desvio for tomado, <b>descartar</b> (<span class="en">flush</span>) as duas instruções buscadas por engano. Perde-se 2 ciclos só quando o desvio é tomado. Saltos (<span class="mono">jal</span>, <span class="mono">jalr</span>) também mudam o PC no EX e pagam o mesmo preço.</p>
+<p>Total de ciclos: <span class="mono">5 + n − 1 + paradas + 2 × desvios tomados</span>.</p>
+
+<h2 id="simulador">5. Simulador</h2>
+<p>O simulador executa o programa de verdade e desenha o diagrama das instruções que rodaram (num laço, cada volta aparece de novo). Ligue e desligue o encaminhamento e compare as paradas.</p>
+<pipe-sim>
+<script type="application/json">{
+ "title": "Diagrama de pipeline de um programa",
+ "start": "load-use",
+ "forwarding": true,
+ "examples": {
+  "dependências em cadeia": "add  s0, s1, s2\nsub  t0, s0, t1     # usa s0 logo depois\nor   t2, t0, s0     # usa t0 (distância 1) e s0 (distância 2)\nand  t3, s3, s4     # independente\nebreak",
+  "load-use": ".data\nv:  .word 5, 7\n.text\n    la   a0, v\n    lw   t0, 0(a0)\n    add  t1, t0, t0     # usa t0 logo depois do lw\n    lw   t2, 4(a0)\n    add  t3, t2, t1     # usa t2 logo depois do lw\n    ebreak",
+  "load-use reordenado": ".data\nv:  .word 5, 7\n.text\n    la   a0, v\n    lw   t0, 0(a0)\n    lw   t2, 4(a0)      # subiu: não depende de ninguém\n    add  t1, t0, t0     # t0 agora está 2 instruções atrás\n    add  t3, t2, t1\n    ebreak",
+  "laço (desvios)": "    li   t0, 3\n    li   t1, 0\nlaco:\n    add  t1, t1, t0\n    addi t0, t0, -1\n    bnez t0, laco       # desvia 2 vezes, cai fora na 3ª\n    ebreak"
+ }
+}</script>
+</pipe-sim>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: load-use e reordenação</h2>
+  <p>Escolha o exemplo “load-use” com encaminhamento ligado. Por que há 2 paradas, e como sumir com elas?</p>
+  <ol class="steps">
+    <li><b>Primeiro par:</b> <span class="mono">lw t0</span> tem o dado no fim do MEM (ciclo 5). O <span class="mono">add t1, t0, t0</span>, logo atrás, precisaria dele no começo do seu EX, também no ciclo 5. Não dá para “encaminhar para o passado”: 1 bolha, e o EX do add vai para o ciclo 6.</li>
+    <li><b>Segundo par:</b> o mesmo com <span class="mono">lw t2</span> e <span class="mono">add t3, t2, t1</span>. Mais 1 bolha. Total: 5 + 5 − 1 + 2 = <b>11 ciclos</b>.</li>
+    <li><b>A dependência t1</b> (do 1º add para o 2º) não para: é de ULA para ULA, e o encaminhamento resolve.</li>
+    <li><b>Reordenando:</b> o <span class="mono">lw t2</span> não depende de ninguém, então pode subir para logo depois do <span class="mono">lw t0</span>. Agora cada add está 2 instruções depois do seu lw. Escolha “load-use reordenado”: 0 paradas, <b>9 ciclos</b>, e o resultado é o mesmo.</li>
+    <li><b>Sem encaminhamento</b>, os mesmos programas levam 15 e 14 ciclos. Confira no simulador.</li>
+  </ol>
+</section>
+
+<h2 id="desempenho">6. Desempenho</h2>
+<p><span class="mono">Tempo = instruções × CPI × período</span>. O pipeline diminui o período (estágios curtos) e leva o CPI para perto de 1; paradas e descartes empurram o CPI para cima. E é transparente: o mesmo programa roda sem mudanças, só que mais rápido. Por isso praticamente todo processador moderno usa pipeline.</p>
+
+<section class="box nota" id="atividade-avaliada">
+  <h2 id="pense">Pense antes: o pipeline em Verilog</h2>
+  <p>A simulação <span class="mono">riscv-pipeline</span> e o lab <span class="mono">12-riscv-pipeline</span> valem nota, então esta página não traz o Verilog do pipeline. Perguntas para guiar o seu código:</p>
+  <ol>
+    <li>Que informações precisam passar de um registrador de pipeline para o próximo? Por que o rd tem que ir junto até o WB?</li>
+    <li>Como a unidade de encaminhamento decide se pega o valor do EX/MEM ou do MEM/WB? O que acontece se os dois tiverem o mesmo rd?</li>
+    <li>Como detectar um load-use, e o que precisa ser “congelado” (e o que vira bolha) quando ele acontece?</li>
+    <li>Quando um desvio é tomado, quais registradores de pipeline precisam ser zerados?</li>
+  </ol>
+  <p>Teste com programas pequenos, como os do simulador acima, e compare o número de ciclos com o que você calculou à mão.</p>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc08-stalls,aoc08-clock,aoc08-cycles,aoc08-stage" lesson="aoc-08"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Pipeline não diminui a latência</b> de uma instrução (pode até aumentar); aumenta a vazão.</li>
+    <li><b>“Sem pipeline” nas questões = monociclo</b>: o período é a soma dos estágios, e a latência de qualquer instrução é esse período.</li>
+    <li><b>Distância 3 não para</b>, mesmo sem encaminhamento: o WB escreve na 1ª metade do ciclo e o ID lê na 2ª.</li>
+    <li><b>Encaminhamento não salva o load-use</b> logo em seguida: continua 1 parada. Um sw que guarda o valor recém-carregado também conta como load-use neste pipeline.</li>
+    <li><b>Só RAW é conflito aqui.</b> Escrever depois de ler (WAR) ou escrever duas vezes (WAW) não causa problema, porque as instruções passam pelos estágios em ordem.</li>
+    <li><b>Desvio não tomado não custa nada</b> com a previsão “não desvia”; o tomado custa 2 ciclos.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

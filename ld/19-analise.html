@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análise de sequenciais e barramentos — Lógica Digital</title>
+<meta name="description" content="Do circuito ao comportamento: equações de próximo estado, tabela e diagrama; modelo formal de uma máquina de estados; barramentos com buffers tri-state.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/seq.js"></script>
+<script defer src="../js/sims/fsm-sim.js"></script>
+<script defer src="../js/quiz/ld-seq.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-19">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 19</p>
+<h1>Análise de sequenciais e barramentos <span class="en">sequential analysis and buses</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Projetar é ir da especificação ao circuito. <b>Analisar</b> é o caminho inverso: dado um circuito com flip-flops, descobrir o que ele faz. É o que você faz ao ler o código de outra pessoa, ao depurar e ao responder “o que este circuito faz?” na prova. A segunda parte da lição trata de <b>barramentos</b>: fios compartilhados por vários registradores, como o caminho de dados de um processador.</p>
+</section>
+
+<h2 id="roteiro">1. Roteiro de análise</h2>
+<ol>
+  <li><b>Nomeie</b> as saídas dos flip-flops (estado atual y<sub>i</sub>) e as entradas deles (próximo estado Y<sub>i</sub>).</li>
+  <li><b>Escreva as equações</b> de cada Y<sub>i</sub> e de cada saída, andando pelo circuito combinacional (como na <a href="03-portas.html#analise">lição 3</a>).</li>
+  <li><b>Monte a tabela de estados:</b> para cada estado atual e cada entrada, calcule o próximo estado e a saída.</li>
+  <li><b>Desenhe o diagrama</b> e dê nomes aos estados.</li>
+  <li><b>Interprete:</b> que comportamento é esse? Teste uma sequência de entradas.</li>
+</ol>
+<p>Com flip-flops D, o próximo estado <b>é</b> a entrada D. Com flip-flops T, o próximo estado é <span class="mono">y ⊕ T</span>; com JK, <span class="mono">Jy' + K'y</span>.</p>
+
+<h2 id="formal">2. O modelo formal</h2>
+<p>Toda máquina de estados finitos pode ser escrita como <span class="mono">M = (W, Z, S, φ, λ)</span>:</p>
+<ul>
+  <li><b>W</b>: conjunto de valores de entrada; <b>Z</b>: conjunto de valores de saída; <b>S</b>: conjunto finito de estados.</li>
+  <li><b>φ</b> (função de próximo estado): <span class="mono">S × W → S</span> — é a tabela de estados.</li>
+  <li><b>λ</b> (função de saída): em Moore, <span class="mono">S → Z</span>; em Mealy, <span class="mono">S × W → Z</span>.</li>
+</ul>
+<p>A diferença entre Moore e Mealy é só o domínio de λ. O diagrama, a tabela e o Verilog são três formas de escrever φ e λ.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Um circuito tem dois flip-flops D (estado y<sub>2</sub>y<sub>1</sub>), entrada w e saída z. A entrada do primeiro flip-flop vem de um XOR entre w e y<sub>1</sub>; a do segundo, de um XOR entre y<sub>2</sub> e um AND de y<sub>1</sub> com w; z é um AND de y<sub>2</sub> e y<sub>1</sub>. O que ele faz?</p>
+  <ol class="steps">
+    <li><b>Equações:</b> <span class="mono">Y<sub>1</sub> = y<sub>1</sub> ⊕ w</span>, <span class="mono">Y<sub>2</sub> = y<sub>2</sub> ⊕ y<sub>1</sub>w</span>, <span class="mono">z = y<sub>2</sub>y<sub>1</sub></span>.</li>
+    <li><b>Tabela</b> (y<sub>2</sub>y<sub>1</sub> → próximo com w = 0 | w = 1; z): 00 → 00 | 01; 0 &nbsp;·&nbsp; 01 → 01 | 10; 0 &nbsp;·&nbsp; 10 → 10 | 11; 0 &nbsp;·&nbsp; 11 → 11 | 00; 1.</li>
+    <li><b>Diagrama:</b> com w = 0, todo estado aponta para si mesmo. Com w = 1, 00 → 01 → 10 → 11 → 00.</li>
+    <li><b>Interpretação:</b> é um <b>contador de 2 bits com enable</b> (w), e z indica o último valor da contagem (11). As equações são as de um contador síncrono com flip-flops T (T<sub>1</sub> = w, T<sub>2</sub> = y<sub>1</sub>w) escritas para flip-flops D. Confira no simulador.</li>
+  </ol>
+</section>
+<fsm-sim>
+<script type="application/json">
+{ "title": "O circuito analisado", "kind": "moore", "inputs": ["w"], "outputs": ["z"],
+  "states": ["S0", "S1", "S2", "S3"], "start": "S0",
+  "next": { "S0": {"0": "S0", "1": "S1"}, "S1": {"0": "S1", "1": "S2"}, "S2": {"0": "S2", "1": "S3"}, "S3": {"0": "S3", "1": "S0"} },
+  "out": { "S0": "0", "S1": "0", "S2": "0", "S3": "1" },
+  "codes": { "S0": "00", "S1": "01", "S2": "10", "S3": "11" },
+  "desc": { "S0": "contagem 0", "S1": "contagem 1", "S2": "contagem 2", "S3": "contagem 3 (z = 1)" },
+  "seq": "11011101" }
+</script>
+</fsm-sim>
+
+<h2 id="tristate">3. Buffers tri-state</h2>
+<p>Um fio não pode ter duas saídas ligadas nele: se uma porta põe 0 e outra põe 1, há um curto. O <dfn class="term">buffer tri-state <span class="en">tri-state buffer</span></dfn> tem uma entrada de habilitação e. Com e = 1, ele copia a entrada; com e = 0, ele se <b>desconecta</b> do fio — a saída fica em <dfn class="term">alta impedância <span class="en">high impedance, Z</span></dfn>, como uma chave aberta.</p>
+<table>
+  <thead><tr><th>e</th><th>x</th><th>saída</th></tr></thead>
+  <tbody class="mono"><tr><td>0</td><td>0</td><td>Z</td></tr><tr><td>0</td><td>1</td><td>Z</td></tr><tr><td>1</td><td>0</td><td>0</td></tr><tr><td>1</td><td>1</td><td>1</td></tr></tbody>
+</table>
+<p>Em Verilog: a primitiva <code>bufif1 (saida, entrada, e);</code> ou <code>assign saida = e ? entrada : 1'bz;</code>. Em simulação, um fio sem ninguém dirigindo vale <b>z</b>; com dois dirigindo valores diferentes, vale <b>x</b> (conflito).</p>
+
+<h2 id="barramento">4. Barramento</h2>
+<p>Vários registradores ligam suas saídas ao mesmo conjunto de fios — o <dfn class="term">barramento <span class="en">bus</span></dfn> — através de buffers tri-state, e suas entradas também vêm do barramento. Uma transferência <span class="mono">R2 ← R1</span> leva um ciclo:</p>
+<ol>
+  <li>habilita o tri-state de saída de R1 (só ele!), pondo o valor de R1 no barramento;</li>
+  <li>habilita a carga (enable) de R2;</li>
+  <li>na borda do clock, R2 captura o valor.</li>
+</ol>
+<p>Quem gera esses sinais, ciclo a ciclo, é uma <b>máquina de estados de controle</b> — como as da lição 17. Por exemplo, trocar o conteúdo de R1 e R2 usando R3 como auxiliar leva três transferências: <span class="mono">R3 ← R1</span>, <span class="mono">R1 ← R2</span>, <span class="mono">R2 ← R3</span>, cada uma num estado. As habilitações de saída costumam vir de um <a href="11-decodificadores.html">decodificador</a>, que garante por construção que só uma fica ativa.</p>
+<div class="box nota"><h3>Barramento com multiplexador</h3><p>Dentro de FPGAs quase não existem tri-states internos. O mesmo barramento é feito com um <b>multiplexador</b>: as saídas dos registradores entram no mux, e a seleção escolhe quem vai para o barramento. Não há como ter conflito, e a ferramenta de síntese costuma converter tri-states internos em mux automaticamente. É assim que o caminho de dados do <a href="../aoc/07-multiciclo.html">processador multiciclo</a> é montado.</p></div>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld19-analyze,ld19-bus" lesson="ld-19"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Ordem dos bits do estado.</b> Decida se é y<sub>2</sub>y<sub>1</sub> ou y<sub>1</sub>y<sub>2</sub> e mantenha a mesma ordem na tabela inteira.</li>
+    <li><b>Próximo estado com T e JK</b> não é a entrada do flip-flop: use <span class="mono">y ⊕ T</span> ou a equação do JK.</li>
+    <li><b>Um só tri-state ativo</b> por barramento em cada ciclo. Dois ativos = conflito (x), e na placa pode até esquentar.</li>
+    <li><b>Ninguém ativo</b> deixa o barramento flutuando (z): quem carregar nesse ciclo recebe lixo.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

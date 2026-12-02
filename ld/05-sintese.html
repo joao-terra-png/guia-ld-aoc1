@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabela-verdade, mintermos e maxtermos — Lógica Digital</title>
+<meta name="description" content="Da tabela-verdade ao circuito: mintermos, maxtermos, Σm e ΠM, formas canônicas SOP e POS e conversão para NAND-NAND e NOR-NOR.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/boolmin.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/sims/logic-sim.js"></script>
+<script defer src="../js/quiz/ld-comb.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-05">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 5</p>
+<h1>Tabela-verdade, mintermos e maxtermos <span class="en">minterms and maxterms</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Um enunciado vira uma tabela-verdade quase sem pensar: para cada combinação de entradas, o que a saída deve fazer? Esta lição mostra o caminho de volta, da <b>tabela para a expressão</b> — e daí para o circuito. É a <dfn class="term">síntese lógica <span class="en">logic synthesis</span></dfn>, feita à mão.</p>
+</section>
+
+<h2 id="mintermo">1. Mintermo: um produto que acerta uma linha só</h2>
+<p>Um <dfn class="term">mintermo <span class="en">minterm</span></dfn> é um AND com <b>todas</b> as variáveis, cada uma normal ou complementada, de modo que ele vale 1 em <b>uma única linha</b> da tabela. A regra: <b>bit 1 → variável normal; bit 0 → complementada</b>. O mintermo da linha i se chama m<sub>i</sub>.</p>
+<p class="mono" style="text-align:center">linha 5 = 101 → m<sub>5</sub> = x<sub>1</sub>x<sub>2</sub>'x<sub>3</sub></p>
+<p>Somando (OR) os mintermos das linhas em que f = 1, obtemos uma expressão que vale 1 exatamente nessas linhas: a <dfn class="term">soma de produtos canônica <span class="en">canonical sum of products, SOP</span></dfn>, abreviada <b>f = Σm(…)</b>.</p>
+
+<h2 id="maxtermo">2. Maxtermo: uma soma que erra uma linha só</h2>
+<p>O <dfn class="term">maxtermo <span class="en">maxterm</span></dfn> é o contrário: um OR com todas as variáveis que vale <b>0 em uma única linha</b>. A regra é <b>invertida</b>: <b>bit 0 → variável normal; bit 1 → complementada</b>.</p>
+<p class="mono" style="text-align:center">linha 5 = 101 → M<sub>5</sub> = x<sub>1</sub>' + x<sub>2</sub> + x<sub>3</sub>'</p>
+<p>Multiplicando (AND) os maxtermos das linhas em que f = 0, obtemos o <dfn class="term">produto de somas canônico <span class="en">canonical product of sums, POS</span></dfn>, <b>f = ΠM(…)</b>. Note que <span class="mono">M<sub>i</sub> = m<sub>i</sub>'</span>.</p>
+<div class="box nota"><h3>Σm e ΠM usam listas complementares</h3><p>As duas formas descrevem a mesma função: Σm lista as linhas com 1, ΠM lista as linhas com 0. Com 3 variáveis, se f = Σm(0, 2, 7), então f = ΠM(1, 3, 4, 5, 6). Os números das linhas não mudam.</p></div>
+
+<h2 id="simulador">3. Simulador: monte a tabela</h2>
+<p>Clique na coluna f para ligar e desligar linhas. Veja os mintermos e maxtermos de cada linha, as formas canônicas, as mínimas (calculadas como na <a href="06-karnaugh.html">lição de Karnaugh</a>) e a versão só com NAND.</p>
+<truth-sim vars="3" names="s,c,m" minterms="1,3,4,5,7"></truth-sim>
+
+<h2 id="custo">4. Canônica funciona, mas sai cara</h2>
+<p>A forma canônica tem um termo por linha — é correta, mas raramente mínima. Simplificar com álgebra (lição 4) ou com o mapa de Karnaugh (lição 6) reduz portas e entradas. Por exemplo, com 2 variáveis, f = 1 nas linhas 00, 01 e 11:</p>
+<p class="mono" style="text-align:center">f = x'y' + x'y + xy = x'(y' + y) + (x' + x)y = x' + y</p>
+<p>(o termo <span class="mono">x'y</span> foi usado duas vezes, pela idempotência). De 3 ANDs e um OR de 3 entradas para um inversor e um OR. O que é “mais barato” depende da tecnologia, mas contar <b>termos</b> e <b>literais</b> é a medida usada em prova.</p>
+
+<h2 id="nand">5. SOP → NAND-NAND, POS → NOR-NOR</h2>
+<p>Pelo teorema de DeMorgan, um circuito de dois níveis AND-OR é igual a um NAND-NAND com a mesma ligação:</p>
+<p class="mono" style="text-align:center">f = ab + cd = ((ab)'·(cd)')'</p>
+<p>Ou seja: troque todos os ANDs e o OR final por NANDs, sem mexer nos fios. Um literal sozinho (um termo de uma variável) entra no NAND final <b>complementado</b>. O mesmo vale para POS: um circuito OR-AND vira NOR-NOR. Como NAND e NOR são as portas mais baratas em CMOS, essa conversão é usada de verdade.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Uma bomba de irrigação liga quando o solo está seco (s = 1) e não está chovendo (c = 0), ou quando o modo manual está ligado (m = 1). Ache Σm, ΠM e a expressão mínima. (É a função do simulador acima.)</p>
+  <ol class="steps">
+    <li><b>Tabela</b> (ordem s c m): f = 1 sempre que m = 1 (linhas 1, 3, 5, 7) e também em s = 1, c = 0, m = 0 (linha 4).</li>
+    <li><b>Σm:</b> f = Σm(1, 3, 4, 5, 7). <b>ΠM:</b> as linhas que faltam, f = ΠM(0, 2, 6).</li>
+    <li><b>SOP canônica:</b> <span class="mono">s'c'm + s'cm + sc'm' + sc'm + scm</span> — 5 termos, 15 literais.</li>
+    <li><b>Simplificando:</b> os quatro termos com m somam <span class="mono">m</span> (combinação, duas vezes); sobra <span class="mono">sc'm'</span>, e <span class="mono">m + m'sc' = m + sc'</span> (identidade 16). Resultado: <span class="mono">f = sc' + m</span>, que é a frase do enunciado.</li>
+    <li><b>NAND-NAND:</b> <span class="mono">f = ((sc')'·m')'</span>: um NAND para o termo sc', o m entra invertido, um NAND final.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld05-sigma,ld05-pi,ld05-term" lesson="ld-05"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Regra do maxtermo é invertida.</b> Linha 0 vira <span class="mono">x<sub>1</sub> + x<sub>2</sub> + x<sub>3</sub></span> (tudo normal), não com tudo complementado.</li>
+    <li><b>ΠM lista os zeros</b> — as linhas que <b>não</b> estão no Σm. Não “inverta” os números.</li>
+    <li><b>Ordem das variáveis.</b> x<sub>1</sub> é o bit mais significativo da linha. Trocar a ordem muda todos os índices.</li>
+    <li><b>Canônica ≠ mínima.</b> Se a questão pede “a expressão mais simples”, a canônica perde pontos.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

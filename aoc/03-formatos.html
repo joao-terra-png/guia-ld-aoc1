@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RISC-V: registradores e formatos — AOC1</title>
+<meta name="description" content="Os 32 registradores do RV32I e seus nomes ABI, os formatos R, I, S, B, U e J e como codificar e decodificar instruções, com simulador.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/aoc.js"></script>
+<script defer src="../js/sims/aoc-basic.js"></script>
+<script defer src="../js/quiz/aoc.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-03">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 3</p>
+<h1>RISC-V: registradores e formatos <span class="en">registers and instruction formats</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Para o processador, uma instrução é só uma palavra de 32 bits. O <b>formato</b> diz como fatiar esses bits: quais são o código da operação, os registradores e o número constante. Saber fazer isso à mão é pedido em prova, e é exatamente o que o decodificador do processador faz em hardware nas lições <a href="06-monociclo.html">6</a> e <a href="07-multiciclo.html">7</a>.</p>
+</section>
+
+<h2 id="registradores">1. Os 32 registradores</h2>
+<p>O RV32I tem 32 registradores de 32 bits, <span class="mono">x0</span> a <span class="mono">x31</span>. Cada um tem também um <b>nome ABI</b> (<span class="en">application binary interface</span>), que lembra o uso combinado entre quem escreve funções:</p>
+<table>
+  <thead><tr><th>Registrador</th><th>Nome</th><th>Uso</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">x0</td><td class="mono">zero</td><td>vale sempre 0; escrever nele não tem efeito</td></tr>
+    <tr><td class="mono">x1</td><td class="mono">ra</td><td>endereço de retorno (<span class="en">return address</span>)</td></tr>
+    <tr><td class="mono">x2</td><td class="mono">sp</td><td>ponteiro da pilha (<span class="en">stack pointer</span>)</td></tr>
+    <tr><td class="mono">x3, x4</td><td class="mono">gp, tp</td><td>ponteiro global e de thread</td></tr>
+    <tr><td class="mono">x5–x7, x28–x31</td><td class="mono">t0–t2, t3–t6</td><td>temporários (quem chama a função salva, se precisar)</td></tr>
+    <tr><td class="mono">x8, x9, x18–x27</td><td class="mono">s0–s1, s2–s11</td><td>salvos (a função chamada preserva); s0 também é <span class="mono">fp</span></td></tr>
+    <tr><td class="mono">x10–x17</td><td class="mono">a0–a7</td><td>argumentos; a0 e a1 também levam o valor de retorno</td></tr>
+  </tbody>
+</table>
+<p>O <b>PC</b> não está entre eles: é um registrador à parte, que só muda pela execução normal, por desvios e por saltos. Na codificação, cada registrador ocupa <b>5 bits</b> (2⁵ = 32), e o que vai para os bits é o <b>número</b> x, nunca o nome. Ex.: <span class="mono">a2 = x12 = 01100</span>.</p>
+
+<h2 id="formatos">2. Os seis formatos</h2>
+<p>Toda instrução RV32I tem 32 bits. O <dfn class="term">opcode</dfn> (bits 6–0) diz o formato; <span class="mono">funct3</span> e <span class="mono">funct7</span> escolhem a operação dentro dele.</p>
+<div class="table-wrap">
+<table class="mono small">
+  <thead><tr><th></th><th>31 … 25</th><th>24 … 20</th><th>19 … 15</th><th>14 … 12</th><th>11 … 7</th><th>6 … 0</th><th class="c">exemplos</th></tr></thead>
+  <tbody>
+    <tr><th>R</th><td>funct7</td><td>rs2</td><td>rs1</td><td>funct3</td><td>rd</td><td>opcode</td><td>add, sub, and, slt</td></tr>
+    <tr><th>I</th><td colspan="2">imm[11:0]</td><td>rs1</td><td>funct3</td><td>rd</td><td>opcode</td><td>addi, lw, lb, jalr</td></tr>
+    <tr><th>S</th><td>imm[11:5]</td><td>rs2</td><td>rs1</td><td>funct3</td><td>imm[4:0]</td><td>opcode</td><td>sw, sh, sb</td></tr>
+    <tr><th>B</th><td>imm[12|10:5]</td><td>rs2</td><td>rs1</td><td>funct3</td><td>imm[4:1|11]</td><td>opcode</td><td>beq, bne, blt, bge</td></tr>
+    <tr><th>U</th><td colspan="4">imm[31:12]</td><td>rd</td><td>opcode</td><td>lui, auipc</td></tr>
+    <tr><th>J</th><td colspan="4">imm[20|10:1|11|19:12]</td><td>rd</td><td>opcode</td><td>jal</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Repare: <b>rd, rs1, rs2, funct3 e opcode nunca mudam de lugar</b>. O decodificador pode ligar os fios de leitura do banco de registradores sem nem saber o formato. Esse é o princípio “simplicidade favorece a regularidade”. O preço é que os imediatos de S, B e J ficam picotados, e quem paga é o montador (e você, na prova).</p>
+
+<h2 id="imediatos">3. Os imediatos picotados</h2>
+<ul>
+  <li><b>S</b>: o store não tem rd, então os 5 bits do lugar do rd guardam imm[4:0]; os 7 de cima guardam imm[11:5].</li>
+  <li><b>B</b>: o destino de um desvio é sempre par, então o bit 0 nem é guardado. Sobram 12 bits para imm[12:1]: o alcance é ±4 KB. O bit 11 vai para a posição 7, onde o tipo S guardava imm[0].</li>
+  <li><b>U</b>: 20 bits que vão para a parte <b>alta</b> do registrador (<span class="mono">lui t0, 0x12346</span> → t0 = 0x12346000).</li>
+  <li><b>J</b>: como o B, mas com 20 bits para imm[20:1]: alcance de ±1 MB.</li>
+</ul>
+<p>Em I, S e B, o imediato é <b>estendido com sinal</b> para 32 bits: o bit 31 da instrução é sempre o bit de sinal do imediato. Isso também ajuda o hardware.</p>
+
+<h2 id="simulador">4. Montar e desmontar</h2>
+<p>Digite uma instrução (ou a palavra em hexa) e veja os campos. Experimente trocar só o registrador de destino e veja quais bits mudam.</p>
+<rv-enc-sim value="sub a2, s1, t3"></rv-enc-sim>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: codificando três instruções</h2>
+  <ol class="steps">
+    <li><b><span class="mono">sub a2, s1, t3</span> (tipo R).</b> rd = a2 = x12 = <span class="mono">01100</span>; rs1 = s1 = x9 = <span class="mono">01001</span>; rs2 = t3 = x28 = <span class="mono">11100</span>. Da tabela do sub: funct7 = <span class="mono">0100000</span>, funct3 = <span class="mono">000</span>, opcode = <span class="mono">0110011</span>. Juntando: <span class="mono">0100000 11100 01001 000 01100 0110011</span> = <b>0x41C48633</b>.</li>
+    <li><b><span class="mono">sw a0, -12(sp)</span> (tipo S).</b> −12 em 12 bits = <span class="mono">1111 1111 0100</span>. imm[11:5] = <span class="mono">1111111</span>, imm[4:0] = <span class="mono">10100</span>. rs2 = a0 = <span class="mono">01010</span> (o valor guardado), rs1 = sp = <span class="mono">00010</span> (a base), funct3 = <span class="mono">010</span> (word), opcode = <span class="mono">0100011</span>. Resultado: <b>0xFEA12A23</b>.</li>
+    <li><b><span class="mono">beq a1, zero, +20</span> (tipo B).</b> 20 em 13 bits = <span class="mono">0 0000 0001 0100</span>: só os bits 4 e 2 valem 1. imm[12|10:5] = <span class="mono">0 000000</span>; imm[4:1|11] = <span class="mono">1010 0</span>. rs2 = zero = <span class="mono">00000</span>, rs1 = a1 = <span class="mono">01011</span>, funct3 = <span class="mono">000</span>, opcode = <span class="mono">1100011</span>. Resultado: <b>0x00058A63</b>.</li>
+    <li><b>Confira</b> as três no simulador. Para desvios, digite o deslocamento no lugar do rótulo.</li>
+  </ol>
+</section>
+
+<h2 id="constantes">5. Constantes de 32 bits: lui + addi</h2>
+<p>Um imediato de 12 bits não guarda 0x12345FFF. A pseudo-instrução <span class="mono">li t0, 0x12345FFF</span> vira duas instruções reais: <span class="mono">lui</span> põe os 20 bits de cima e <span class="mono">addi</span> soma os 12 de baixo. Mas atenção: o addi <b>estende o sinal</b>. 0xFFF em 12 bits vale −1, então o lui precisa carregar <b>um a mais</b>:</p>
+<pre class="mono">lui  t0, 0x12346     # t0 = 0x12346000
+addi t0, t0, -1      # t0 = 0x12345FFF</pre>
+<p>Digite <span class="mono">li t0, 0x12345FFF</span> no simulador: ele avisa que é uma pseudo-instrução e mostra a primeira das duas.</p>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc03-fmt,aoc03-field,aoc03-reg,aoc03-imm" lesson="aoc-03"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Use o número do registrador</b> (x12), não a posição do nome na tabela nem o número do nome (a2 ≠ 2).</li>
+    <li><b>No store, rs2 é o valor e rs1 é a base.</b> Em <span class="mono">sw a0, -12(sp)</span>, a0 vai para rs2.</li>
+    <li><b>O imediato do desvio é uma distância</b> em bytes a partir do PC do próprio desvio, não um endereço nem um número de instruções.</li>
+    <li><b>lw e jalr são tipo I</b>, não S nem J.</li>
+    <li><b>Não existe <span class="mono">subi</span>:</b> use <span class="mono">addi</span> com imediato negativo.</li>
+    <li><b>lui + addi:</b> se o bit 11 da parte de baixo for 1, some 1 à parte de cima.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

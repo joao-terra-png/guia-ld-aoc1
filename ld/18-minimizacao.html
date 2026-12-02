@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimização de estados — Lógica Digital</title>
+<meta name="description" content="Estados equivalentes e o método de particionamento para reduzir máquinas de estados de Moore e Mealy, com simulador passo a passo.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/seq.js"></script>
+<script defer src="../js/sims/fsm-sim.js"></script>
+<script defer src="../js/quiz/ld-seq.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-18">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 18</p>
+<h1>Minimização de estados <span class="en">state minimization</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Ao desenhar um diagrama de estados, é fácil criar estados a mais: dois estados que, olhando de fora, se comportam exatamente igual. Juntá-los dá a mesma máquina com menos estados — e, às vezes, menos flip-flops (7 estados precisam de 3; 4 estados, de só 2) e lógica menor. O <b>método de particionamento</b> encontra esses estados repetidos de forma sistemática.</p>
+</section>
+
+<h2 id="equivalencia">1. Estados equivalentes</h2>
+<p>Dois estados S<sub>i</sub> e S<sub>j</sub> são <dfn class="term">equivalentes <span class="en">equivalent</span></dfn> quando, para <b>qualquer</b> sequência de entradas, a máquina produz a mesma sequência de saídas partindo de S<sub>i</sub> ou de S<sub>j</sub>. Ninguém de fora consegue distinguir os dois. Na prática, isso equivale a duas condições juntas:</p>
+<ol>
+  <li>eles têm a <b>mesma saída</b>;</li>
+  <li>para cada valor da entrada, seus próximos estados são <b>equivalentes</b> entre si.</li>
+</ol>
+<p>A definição é recursiva (equivalência depende de equivalência). O particionamento resolve isso começando grosso e refinando.</p>
+
+<h2 id="metodo">2. O método de particionamento</h2>
+<ol>
+  <li><b>P<sub>1</sub>:</b> agrupe os estados pela saída. Estados com saídas diferentes nunca são equivalentes.</li>
+  <li><b>Refine:</b> dentro de cada bloco, olhe para onde cada estado vai com cada entrada e anote <b>em qual bloco</b> cai o próximo estado. Estados do mesmo bloco cujos próximos estados caem em blocos diferentes são separados.</li>
+  <li><b>Repita</b> o passo 2 com a nova partição até que nenhum bloco se divida.</li>
+  <li><b>Cada bloco final é um estado</b> da máquina reduzida. Escolha um representante e reescreva a tabela.</li>
+</ol>
+<p>Para máquinas de <b>Mealy</b>, o P<sub>1</sub> agrupa pela <b>linha inteira de saídas</b> (a saída para cada valor da entrada); o resto é igual.</p>
+
+<h2 id="simulador">3. Passo a passo</h2>
+<p>A máquina abaixo tem 7 estados. Avance um passo por vez e confira cada separação antes de clicar. Na <a href="#exemplo">seção seguinte</a>, o mesmo exemplo está resolvido em detalhe.</p>
+<partition-sim>
+<script type="application/json">
+{ "kind": "moore", "inputs": ["w"], "outputs": ["z"], "states": ["A", "B", "C", "D", "E", "F", "G"], "start": "A",
+  "next": { "A": {"0": "A", "1": "D"}, "B": {"0": "F", "1": "B"}, "C": {"0": "C", "1": "B"}, "D": {"0": "F", "1": "D"},
+            "E": {"0": "A", "1": "G"}, "F": {"0": "A", "1": "E"}, "G": {"0": "C", "1": "G"} },
+  "out": { "A": "0", "B": "0", "C": "0", "D": "0", "E": "1", "F": "0", "G": "1" } }
+</script>
+</partition-sim>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Minimize a máquina do simulador (Moore, entrada w, saída z = 1 só em E e G).</p>
+  <ol class="steps">
+    <li><b>P<sub>1</sub> pela saída:</b> (ABCDF)(EG).</li>
+    <li><b>Refinando (ABCDF)</b> — próximos estados com w = 0 e w = 1, e o bloco onde caem: A → A, D (1º, 1º); B → F, B (1º, 1º); C → C, B (1º, 1º); D → F, D (1º, 1º); F → A, E (1º, <b>2º</b>). F se separa. Em (EG): E → A, G e G → C, G caem em (1º, 2º) os dois; ficam juntos. <b>P<sub>2</sub> = (ABCD)(EG)(F)</b>.</li>
+    <li><b>Refinando (ABCD)</b> com os blocos novos: A → A, D (ABCD, ABCD); C → C, B (ABCD, ABCD); B → F, B (<b>F</b>, ABCD); D → F, D (<b>F</b>, ABCD). Separa em (AC) e (BD). (EG) continua junto. <b>P<sub>3</sub> = (AC)(BD)(EG)(F)</b>.</li>
+    <li><b>Mais um passo:</b> A e C vão para (AC) com 0 e (BD) com 1; B e D vão para F com 0 e (BD) com 1; E e G vão para (AC) e (EG). Nada se separa: <b>fim</b>.</li>
+    <li><b>Máquina reduzida</b>, com representantes A, B, E, F: A → A, B (z = 0); B → F, B (z = 0); E → A, E (z = 1); F → A, E (z = 0). De 7 para 4 estados, de 3 para 2 flip-flops.</li>
+  </ol>
+</section>
+
+<h2 id="incompleta">4. Máquinas incompletamente especificadas</h2>
+<p>Quando algumas transições ou saídas são “tanto faz” (don't care), o particionamento não serve diretamente: um estado pode ser compatível com dois outros que não são compatíveis entre si. Há métodos próprios para esse caso (tabelas de compatibilidade), fora do escopo desta lição. Uma saída prática é preencher os don't cares de forma conveniente e então particionar.</p>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld18-count,ld18-concept" lesson="ld-18"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Mesma saída não basta.</b> No P<sub>1</sub>, A, B, C, D e F estão juntos, mas só AC e BD sobrevivem.</li>
+    <li><b>Compare blocos, não estados.</b> A vai para A e C vai para C, mas os dois caem no mesmo bloco — isso é o que conta.</li>
+    <li><b>Refine com a partição atual</b>, não com a anterior. Depois de cada separação, os blocos mudam.</li>
+    <li><b>Pare só quando um passo inteiro não separar nada.</b></li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

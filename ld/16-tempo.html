@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análise de tempo — Lógica Digital</title>
+<meta name="description" content="Tempo de setup, hold e propagação; caminho crítico, período mínimo e frequência máxima; skew de clock e metaestabilidade, com simulador de linha do tempo.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/seq.js"></script>
+<script defer src="../js/sims/timing-sim.js"></script>
+<script defer src="../js/quiz/ld-seq.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-16">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 16</p>
+<h1>Análise de tempo <span class="en">timing analysis</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Por que um processador roda a 3 GHz e não a 30? Porque portas e flip-flops levam tempo para responder. Entre uma borda de clock e a próxima, o sinal precisa sair de um flip-flop, atravessar a lógica e chegar ao próximo flip-flop <b>com folga</b>. A análise de tempo calcula o menor período possível — e mostra qual caminho do circuito é o gargalo. Em AOC, essa conta explica por que o processador multiciclo pode ter um clock mais rápido que o monociclo.</p>
+</section>
+
+<h2 id="parametros">1. Os três tempos de um flip-flop</h2>
+<ul>
+  <li><dfn class="term">Tempo de setup <span class="en">setup time, t<sub>su</sub></span></dfn>: D precisa estar estável <b>antes</b> da borda por pelo menos esse tempo.</li>
+  <li><dfn class="term">Tempo de hold <span class="en">hold time, t<sub>h</sub></span></dfn>: D precisa continuar estável <b>depois</b> da borda por pelo menos esse tempo.</li>
+  <li><dfn class="term">Atraso clock-saída <span class="en">clock-to-Q, t<sub>cQ</sub></span></dfn>: depois da borda, Q leva esse tempo para mostrar o valor novo.</li>
+</ul>
+<p>Entre t<sub>su</sub> antes e t<sub>h</sub> depois da borda há uma janela em que D não pode mudar. Se mudar, o flip-flop pode capturar o valor errado, ou pior, ficar num estado intermediário por um tempo imprevisível (metaestabilidade, seção 5).</p>
+
+<h2 id="tmin">2. Caminho crítico e frequência máxima</h2>
+<p>Considere dois flip-flops com lógica combinacional entre eles. Depois da borda, o dado sai do primeiro (t<sub>cQ</sub>), atravessa a lógica (t<sub>lógica</sub>) e precisa chegar ao segundo t<sub>su</sub> antes da <b>próxima</b> borda:</p>
+<p class="mono" style="text-align:center">T<sub>min</sub> = t<sub>cQ</sub> + t<sub>lógica,máx</sub> + t<sub>su</sub> &nbsp;&nbsp;&nbsp; F<sub>max</sub> = 1 / T<sub>min</sub></p>
+<p>Use o <b>maior</b> atraso de lógica entre quaisquer dois flip-flops do circuito: esse caminho mais lento é o <dfn class="term">caminho crítico <span class="en">critical path</span></dfn>. Num contador síncrono, é a cadeia de ANDs que chega ao bit mais alto.</p>
+<p>No simulador, ajuste os atrasos e o período. A linha do tempo mostra quando o dado chega ao segundo flip-flop e as janelas de setup e hold em volta da borda.</p>
+<timing-sim preset="cnt"></timing-sim>
+
+<h2 id="hold">3. A condição de hold</h2>
+<p>O hold olha o caminho <b>mais rápido</b>. Na mesma borda em que o segundo flip-flop captura, o primeiro já está mandando um dado novo. Esse dado novo não pode chegar antes de o hold terminar:</p>
+<p class="mono" style="text-align:center">t<sub>cQ,mín</sub> + t<sub>lógica,mín</sub> &gt; t<sub>h</sub></p>
+<p>Repare que o <b>período não aparece</b> nessa conta. Uma violação de setup se resolve baixando a frequência; uma violação de hold, não — só mudando o circuito (por exemplo, acrescentando atraso no caminho curto).</p>
+
+<h2 id="skew">4. Skew de clock</h2>
+<p>O clock não chega a todos os flip-flops no mesmo instante: os fios têm comprimentos diferentes. A diferença é o <dfn class="term">skew <span class="en">clock skew</span></dfn>. Se o clock chega <b>t<sub>skew</sub> mais tarde</b> no flip-flop de destino:</p>
+<p class="mono" style="text-align:center">T<sub>min</sub> = t<sub>cQ</sub> + t<sub>lógica,máx</sub> + t<sub>su</sub> − t<sub>skew</sub> &nbsp;&nbsp;&nbsp; hold: t<sub>cQ,mín</sub> + t<sub>lógica,mín</sub> &gt; t<sub>h</sub> + t<sub>skew</sub></p>
+<p>O destino captura mais tarde: o dado lento ganha tempo (setup melhora), mas o dado novo também tem mais tempo para atropelar o antigo (hold piora). Escolha o exemplo “caminho curto + skew grande” no simulador para ver uma violação de hold que nenhum período resolve.</p>
+
+<h2 id="metaestabilidade">5. Entradas assíncronas e metaestabilidade</h2>
+<p>Um botão ou um sinal de outro circuito pode mudar a qualquer instante — inclusive dentro da janela de setup/hold. O flip-flop pode então ficar <dfn class="term">metaestável <span class="en">metastable</span></dfn>: nem 0 nem 1, por um tempo imprevisível. A solução padrão é um <b>sincronizador</b>: dois flip-flops em série no mesmo clock. O primeiro pode ficar metaestável; até a próxima borda ele quase certamente se decide, e o segundo entrega um valor limpo ao resto do circuito. Nas placas, toda chave e todo botão deveria passar por um.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Flip-flops com t<sub>cQ</sub> entre 0,8 e 1,0 ns, t<sub>su</sub> = 0,6 ns e t<sub>h</sub> = 0,4 ns. Entre dois deles, o caminho mais lento passa por três portas de 1,2 ns; o mais rápido, por uma. Ache F<sub>max</sub> e verifique o hold, sem skew e com skew de 1 e de 2 ns.</p>
+  <ol class="steps">
+    <li><b>Sem skew:</b> T<sub>min</sub> = 1,0 + 3 × 1,2 + 0,6 = 5,2 ns → F<sub>max</sub> ≈ 192 MHz. Hold: 0,8 + 1,2 = 2,0 ns &gt; 0,4 ns ✓.</li>
+    <li><b>Skew de 1 ns:</b> T<sub>min</sub> = 5,2 − 1 = 4,2 ns → ≈ 238 MHz. Hold: 2,0 &gt; 0,4 + 1 = 1,4 ✓. O skew “ajudou”.</li>
+    <li><b>Skew de 2 ns:</b> T<sub>min</sub> = 3,2 ns, mas o hold exige 2,0 &gt; 0,4 + 2 = 2,4 — <b>falso</b>. O circuito falha em qualquer frequência.</li>
+    <li><b>Lição:</b> skew não é “velocidade de graça”. Ferramentas de síntese distribuem o clock por redes dedicadas justamente para mantê-lo pequeno.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld16-fmax,ld16-hold,ld16-concept" lesson="ld-16"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Setup usa os atrasos máximos; hold usa os mínimos.</b></li>
+    <li><b>Não esqueça o t<sub>cQ</sub></b> na conta do período: o dado só começa a andar depois que sai do flip-flop.</li>
+    <li><b>Sinal do skew:</b> clock atrasado no destino <b>subtrai</b> do período e <b>soma</b> ao hold.</li>
+    <li><b>Unidades:</b> 1 / (5 ns) = 200 MHz. Período em ns, frequência em MHz: F = 1000 / T.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

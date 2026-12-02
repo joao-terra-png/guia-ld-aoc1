@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapas de Karnaugh — Lógica Digital</title>
+<meta name="description" content="Mapa de Karnaugh de 2 a 5 variáveis: código Gray, grupos, implicantes primos, SOP, POS e don't cares, com simulador.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/lib/boolmin.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/sims/kmap-sim.js"></script>
+<script defer src="../js/quiz/ld-06.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-06">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 6</p>
+<h1>Mapas de Karnaugh <span class="en">Karnaugh maps</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Você já sabe tirar uma expressão da tabela-verdade (soma de mintermos). O problema é que ela costuma sair <b>enorme</b>: um termo para cada 1. O <dfn class="term">mapa de Karnaugh <span class="en">Karnaugh map</span></dfn> é a mesma tabela-verdade, só que <b>desenhada de outro jeito</b>: linhas que diferem em um único bit ficam encostadas. Aí, simplificar vira “achar retângulos de 1s”.</p>
+  <p>A álgebra por trás é uma identidade só: <span class="mono">x·y + x·y' = x</span>. Dois mintermos vizinhos diferem numa variável; juntos, essa variável some.</p>
+</section>
+
+<h2 id="vizinhos">1. Vizinhos que diferem em um bit</h2>
+<p>Pegue os mintermos <span class="mono">x<sub>1</sub>'x<sub>2</sub>x<sub>3</sub></span> (011 = m<sub>3</sub>) e <span class="mono">x<sub>1</sub>x<sub>2</sub>x<sub>3</sub></span> (111 = m<sub>7</sub>). Só o x<sub>1</sub> muda, então</p>
+<p class="mono" style="text-align:center">x<sub>1</sub>'x<sub>2</sub>x<sub>3</sub> + x<sub>1</sub>x<sub>2</sub>x<sub>3</sub> = (x<sub>1</sub>' + x<sub>1</sub>)·x<sub>2</sub>x<sub>3</sub> = x<sub>2</sub>x<sub>3</sub></p>
+<p>Na tabela-verdade, m<sub>3</sub> e m<sub>7</sub> estão longe um do outro. O mapa é organizado para que <b>todo par que difere em um bit fique lado a lado</b>. Para isso, as linhas e colunas seguem o <dfn class="term">código Gray <span class="en">Gray code</span></dfn>: <span class="mono">00 → 01 → 11 → 10</span>. De um rótulo para o seguinte, só um bit muda — inclusive do último (10) para o primeiro (00).</p>
+
+<figure>
+<svg viewBox="0 0 520 120" role="img" aria-label="Comparação entre ordem binária e código Gray: na ordem binária, de 01 para 10 mudam dois bits; no código Gray, sempre muda um bit só, inclusive na volta de 10 para 00.">
+  <style>.t{font:14px var(--mono);fill:var(--ink)}.l{font:12px var(--font);fill:var(--muted)}.bx{fill:var(--surface);stroke:var(--line-2)}.ok{stroke:var(--good);fill:none;stroke-width:2}.no{stroke:var(--bad);fill:none;stroke-width:2}</style>
+  <text class="l" x="10" y="30">binário</text>
+  <g transform="translate(90,10)"><rect class="bx" x="0" y="0" width="60" height="30" rx="5"/><text class="t" x="30" y="20" text-anchor="middle">00</text>
+  <rect class="bx" x="100" y="0" width="60" height="30" rx="5"/><text class="t" x="130" y="20" text-anchor="middle">01</text>
+  <rect class="bx" x="200" y="0" width="60" height="30" rx="5"/><text class="t" x="230" y="20" text-anchor="middle">10</text>
+  <rect class="bx" x="300" y="0" width="60" height="30" rx="5"/><text class="t" x="330" y="20" text-anchor="middle">11</text>
+  <path class="ok" d="M62 15 h36"/><path class="no" d="M162 15 h36"/><path class="ok" d="M262 15 h36"/>
+  <text class="l" x="180" y="48" text-anchor="middle" style="fill:var(--bad)">2 bits mudam</text></g>
+  <text class="l" x="10" y="95">Gray</text>
+  <g transform="translate(90,75)"><rect class="bx" x="0" y="0" width="60" height="30" rx="5"/><text class="t" x="30" y="20" text-anchor="middle">00</text>
+  <rect class="bx" x="100" y="0" width="60" height="30" rx="5"/><text class="t" x="130" y="20" text-anchor="middle">01</text>
+  <rect class="bx" x="200" y="0" width="60" height="30" rx="5"/><text class="t" x="230" y="20" text-anchor="middle">11</text>
+  <rect class="bx" x="300" y="0" width="60" height="30" rx="5"/><text class="t" x="330" y="20" text-anchor="middle">10</text>
+  <path class="ok" d="M62 15 h36 M162 15 h36 M262 15 h36"/>
+  <path class="ok" d="M362 15 h30 v24 h-392 v-24 h0" stroke-dasharray="4 3"/>
+  <text class="l" x="400" y="12">volta: 10 → 00</text><text class="l" x="400" y="26">também 1 bit</text></g>
+</svg>
+<figcaption>A ordem do mapa é a do código Gray, não a binária.</figcaption>
+</figure>
+
+<h2 id="layout">2. Como o mapa é montado</h2>
+<p>Cada célula é um mintermo. O número pequeno no canto de cada célula do simulador é o índice do mintermo (a linha da tabela-verdade). Aqui <b>x<sub>1</sub> é sempre o bit mais significativo</b>.</p>
+<ul>
+  <li><b>2 variáveis:</b> linha = x<sub>1</sub>, coluna = x<sub>2</sub> (4 células).</li>
+  <li><b>3 variáveis:</b> linha = x<sub>1</sub>, colunas = x<sub>2</sub>x<sub>3</sub> em Gray (8 células).</li>
+  <li><b>4 variáveis:</b> linhas = x<sub>1</sub>x<sub>2</sub>, colunas = x<sub>3</sub>x<sub>4</sub>, ambas em Gray (16 células).</li>
+  <li><b>5 variáveis:</b> dois mapas de 4 variáveis lado a lado, um com x<sub>5</sub> = 0 e outro com x<sub>5</sub> = 1. A célula na <i>mesma posição</i> nos dois mapas também é vizinha (só o x<sub>5</sub> muda).</li>
+</ul>
+<p>As bordas “dão a volta”: a coluna da direita é vizinha da coluna da esquerda, e a linha de baixo é vizinha da de cima (o mapa de 4 variáveis é como a superfície de uma rosquinha). Os quatro cantos do mapa de 4 variáveis, por exemplo, formam um grupo.</p>
+
+<p>Experimente: troque o número de variáveis e passe o mouse/teclado pelas células para ver os índices. No modo <b>Editar valores</b>, clicar numa célula alterna 0 → 1 → X.</p>
+<kmap-sim vars="3" minterms="1,3,7" dontcares="" heading="Mapa livre"></kmap-sim>
+
+<h2 id="grupos">3. Regras dos grupos</h2>
+<p>Para escrever uma <dfn class="term">soma de produtos <span class="en">sum of products, SOP</span></dfn> mínima, cubra os 1s com retângulos:</p>
+<ol>
+  <li>Cada grupo é um <b>retângulo</b> com <b>1, 2, 4, 8 ou 16</b> células (potência de 2). Pode atravessar a borda; não pode ser em L nem na diagonal.</li>
+  <li>Só entram 1s (e, se ajudar, irrelevantes X). Nenhum 0.</li>
+  <li>Cada grupo deve ser <b>o maior possível</b> — grupo maior = termo com menos literais.</li>
+  <li>Todo 1 precisa estar em <b>pelo menos um</b> grupo. Grupos podem se sobrepor.</li>
+  <li>Use <b>o menor número de grupos</b> possível: não crie grupo cujos 1s já estão todos cobertos.</li>
+</ol>
+
+<h3 id="leitura">Lendo um grupo</h3>
+<p>Olhe as variáveis ao longo do grupo:</p>
+<ul>
+  <li>a variável que <b>muda</b> dentro do grupo <b>some</b>;</li>
+  <li>a que fica sempre em <b>1</b> aparece <b>normal</b> (x);</li>
+  <li>a que fica sempre em <b>0</b> aparece <b>complementada</b> (x').</li>
+</ul>
+<p>Um grupo de 2<sup>k</sup> células elimina k variáveis. Num mapa de 4 variáveis: 1 célula → 4 literais, 2 → 3, 4 → 2, 8 → 1, 16 → a constante 1.</p>
+
+<h3 id="termos">Vocabulário (cai em prova)</h3>
+<dl class="terms">
+  <dt><dfn class="term">literal <span class="en">literal</span></dfn></dt><dd>uma variável, normal ou complementada, dentro de um termo. <span class="mono">x<sub>1</sub>'x<sub>3</sub></span> tem 2 literais.</dd>
+  <dt><dfn class="term">implicante <span class="en">implicant</span></dfn></dt><dd>um termo-produto que só vale 1 onde a função vale 1 (ou X). No mapa: qualquer retângulo válido de 1s/X, de qualquer tamanho — inclusive uma célula sozinha.</dd>
+  <dt><dfn class="term">implicante primo <span class="en">prime implicant</span></dfn></dt><dd>implicante que não cabe dentro de um maior: o grupo não pode crescer.</dd>
+  <dt><dfn class="term">implicante primo essencial <span class="en">essential prime implicant</span></dfn></dt><dd>primo que é o <b>único</b> a cobrir algum 1. Ele é obrigatório em qualquer solução mínima.</dd>
+  <dt><dfn class="term">cobertura <span class="en">cover</span></dfn></dt><dd>conjunto de implicantes que, juntos, cobrem todos os 1s. A expressão mínima é a cobertura de menor custo (menos termos, depois menos literais).</dd>
+</dl>
+<div class="box nota"><h3>Grupo de 1 célula também conta</h3><p>Um implicante é um grupo de 2<sup>n</sup> células, e 2<sup>0</sup> = 1. Por isso f = x<sub>2</sub> (3 variáveis) tem <b>9</b> implicantes: as 4 células sozinhas, 4 pares e o grupo de 4 — e só este último é primo.</p></div>
+
+<h2 id="simulador">4. Simulador: agrupe você mesmo</h2>
+<p>Escolha a ferramenta <b>Desenhar grupos</b>, selecione células (clique ou arraste — para grupos que atravessam a borda, clique uma a uma) e aperte <b>Formar grupo</b>. O simulador recusa grupos inválidos explicando o motivo, marca grupos que <i>podem crescer</i> ou são <i>redundantes</i>, e o botão <b>Conferir</b> compara sua resposta com a solução mínima calculada pelo algoritmo de Quine-McCluskey.</p>
+<p class="small muted">Teclado: setas movem entre células, <kbd>Espaço</kbd> seleciona, <kbd>Enter</kbd> forma o grupo, <kbd>Esc</kbd> limpa a seleção.</p>
+<kmap-sim vars="4" minterms="0,2,6,7,8,10,13,15" tool="group" heading="Mapa de 4 variáveis"></kmap-sim>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Minimize <span class="mono">f(x<sub>1</sub>,x<sub>2</sub>,x<sub>3</sub>,x<sub>4</sub>) = Σm(0, 2, 6, 7, 8, 10, 13, 15)</span> em SOP. (É a função do simulador acima — confira cada passo lá.)</p>
+  <ol class="steps">
+    <li><b>Marque os 1s.</b> Na grade de 4 variáveis, m<sub>0</sub>, m<sub>2</sub>, m<sub>8</sub>, m<sub>10</sub> são os quatro cantos; m<sub>13</sub>, m<sub>15</sub> estão na linha 11; m<sub>6</sub>, m<sub>7</sub> na linha 01.</li>
+    <li><b>Os quatro cantos.</b> Cantos são vizinhos pela volta das bordas. No grupo {0, 2, 8, 10}: x<sub>2</sub> = 0 e x<sub>4</sub> = 0 sempre; x<sub>1</sub> e x<sub>3</sub> mudam. Termo: <span class="mono">x<sub>2</sub>'x<sub>4</sub>'</span>. É <b>essencial</b>: nenhum outro grupo pega o m<sub>0</sub>.</li>
+    <li><b>m<sub>13</sub>.</b> Seus vizinhos que valem 1: só o m<sub>15</sub> (m<sub>5</sub>, m<sub>9</sub> e m<sub>12</sub> valem 0). Grupo {13, 15}: x<sub>1</sub>=1, x<sub>2</sub>=1, x<sub>4</sub>=1, x<sub>3</sub> muda → <span class="mono">x<sub>1</sub>x<sub>2</sub>x<sub>4</sub></span>. Também essencial (único que cobre m<sub>13</sub>).</li>
+    <li><b>Sobram m<sub>6</sub> e m<sub>7</sub>.</b> Há três primos que tocam neles: {6, 7} = <span class="mono">x<sub>1</sub>'x<sub>2</sub>x<sub>3</sub></span>, {2, 6} = <span class="mono">x<sub>1</sub>'x<sub>3</sub>x<sub>4</sub>'</span> e {7, 15} = <span class="mono">x<sub>2</sub>x<sub>3</sub>x<sub>4</sub></span>. Nenhum é essencial. O par {6, 7} resolve os dois de uma vez, com um termo só.</li>
+    <li><b>Resultado:</b> <span class="mono">f = x<sub>2</sub>'x<sub>4</sub>' + x<sub>1</sub>x<sub>2</sub>x<sub>4</sub> + x<sub>1</sub>'x<sub>2</sub>x<sub>3</sub></span> — 3 termos, 8 literais (contra 8 termos e 32 literais da soma de mintermos). Usar {2, 6} e {7, 15} também cobriria tudo, mas com 4 termos.</li>
+  </ol>
+</section>
+
+<h2 id="pos">5. Produto de somas: agrupando os 0s</h2>
+<p>Para um <dfn class="term">produto de somas <span class="en">product of sums, POS</span></dfn>, faça o mesmo com os <b>0s</b>. Cada grupo de 0s vira um <b>termo-soma</b>, com a regra de leitura <b>invertida</b>: variável constante em 0 entra normal; constante em 1 entra complementada. O resultado é o AND desses termos.</p>
+<p>Por quê? Agrupar os 0s de f é o mesmo que agrupar os 1s de f'. Isso dá f' em SOP; aplicando DeMorgan, f sai em POS — e as variáveis trocam de “sinal”.</p>
+<p>No simulador, troque para <b>POS (0s)</b>: a lista passa a ser de maxtermos, <span class="mono">ΠM(…)</span>.</p>
+<kmap-sim vars="3" minterms="0,1,2,3,6" mode="pos" tool="group" heading="POS com 3 variáveis"></kmap-sim>
+
+<h2 id="dc">6. Irrelevantes (don't cares)</h2>
+<p>Às vezes certas combinações de entrada <b>nunca acontecem</b> (um dígito BCD nunca vale 12, por exemplo). Nessas linhas a saída <dfn class="term">tanto faz <span class="en">don't care</span></dfn>, escrita X, d ou –. No mapa, cada X pode ser tratado como 1 ou como 0, <b>o que for melhor</b>:</p>
+<ul>
+  <li>se um X deixa um grupo maior, inclua-o;</li>
+  <li>se não ajuda, ignore-o (ele vale 0 na sua solução);</li>
+  <li>nunca faça um grupo <b>só</b> de X.</li>
+</ul>
+<p>Exemplo: com 3 variáveis, <span class="mono">f = Σm(1, 3, 7) + d(5)</span>. Sem o X, o melhor é <span class="mono">x<sub>1</sub>'x<sub>3</sub> + x<sub>2</sub>x<sub>3</sub></span>. Usando o m<sub>5</sub> como 1, as quatro células da coluna x<sub>3</sub> = 1 viram um grupo só: <span class="mono">f = x<sub>3</sub></span>.</p>
+<kmap-sim vars="3" minterms="1,3,7" dontcares="5" tool="group" heading="Com irrelevante"></kmap-sim>
+
+<div class="box nota"><h3>Várias saídas e 5 variáveis</h3><p>Quando um circuito tem várias saídas (como um decodificador de 7 segmentos), minimizar cada uma isoladamente nem sempre dá o circuito mais barato: às vezes vale usar um termo um pouco maior que possa ser <b>compartilhado</b> por duas saídas. Para mais de 5 variáveis, o mapa deixa de ser prático e o trabalho vai para ferramentas de síntese, que usam algoritmos como o de <dfn class="term">Quine-McCluskey <span class="en">Quine–McCluskey method</span></dfn> — o mesmo que este site usa para conferir suas respostas.</p></div>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <p>Questões geradas na hora: cada clique em “Nova questão” sorteia outra.</p>
+  <quiz-box gens="kmap-cell,kmap-read,kmap-choose,kmap-type,kmap-pos" lesson="ld-06"></quiz-box>
+  <h3>Exercício no mapa</h3>
+  <p class="small muted">Resolva no papel primeiro e use o mapa para <b>conferir</b>. O botão “Solução mínima” existe para você entender onde errou, não para pular a parte de pensar: na prova não tem simulador.</p>
+  <kmap-sim vars="4" exercise lesson="ld-06"></kmap-sim>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado: erros clássicos de prova</h2>
+  <ol>
+    <li><b>Ordem binária no mapa.</b> Os rótulos são 00, 01, <b>11</b>, 10. Com 00, 01, 10, 11 as células vizinhas deixam de diferir em um bit e todos os grupos saem errados.</li>
+    <li><b>Esquecer a volta das bordas.</b> Coluna 00 e coluna 10 são vizinhas; os quatro cantos formam um grupo.</li>
+    <li><b>Grupo de 3 ou de 6.</b> Só potências de 2, e sempre retangular.</li>
+    <li><b>Grupo menor do que podia.</b> Ainda é uma resposta correta (a função é a mesma), mas não é mínima — e a questão costuma pedir a mínima.</li>
+    <li><b>Grupo redundante.</b> Depois de escolher os essenciais, confira se algum grupo extra cobre só 1s já cobertos.</li>
+    <li><b>Leitura invertida no POS.</b> Em grupo de 0s, variável em 0 entra <b>normal</b>; em 1, <b>complementada</b>.</li>
+    <li><b>Grupo só de irrelevantes.</b> Um X só entra se fizer um grupo de 1s crescer.</li>
+    <li><b>Trocar a ordem das variáveis.</b> Confira quem é linha e quem é coluna, e qual é o bit mais significativo do índice.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

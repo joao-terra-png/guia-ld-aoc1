@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guias, ferramentas e créditos — Guia interativo</title>
+<meta name="description" content="Guias práticos (WSL, simulações), links para os repositórios das disciplinas de LD e AOC1 da UFSCar, o simulador da placa DE0-CV e os créditos deste site.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+</head>
+<body data-disc="guias" data-lesson="guia-ref">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Guias</p>
+<h1>Guias, ferramentas e créditos</h1>
+
+<h2 id="guias">Guias práticos</h2>
+<ol class="lesson-list" data-disc="guias"></ol>
+
+<h2 id="simulador-de0cv">Simulador da placa DE0-CV</h2>
+<p>Para os labs de FPGA: o <a href="https://joao-terra-png.github.io/simulador-de0-cv/"><b>Simulador DE0-CV</b></a> abre a pasta do lab (<span class="mono">.sv</span>, <span class="mono">.v</span>, <span class="mono">.hex</span>, <span class="mono">.asm</span>) e mostra a placa funcionando no navegador: LEDs, displays de 7 segmentos, chaves, botões, monitor VGA, formas de onda e o RISC-V por dentro. Assim você testa sem esperar a síntese no Quartus. Código em <a href="https://github.com/joao-terra-png/simulador-de0-cv">joao-terra-png/simulador-de0-cv</a> (licença MIT).</p>
+
+<h2 id="repositorios">Repositórios das disciplinas</h2>
+<p>Todo o material oficial (planos de ensino, slides, videoaulas, labs e simulações) está nos repositórios do Prof. Ricardo Menotti (DC-UFSCar):</p>
+<div class="wide" style="overflow-x:auto">
+<table>
+  <thead><tr><th>repositório</th><th>o que tem</th><th>licença</th></tr></thead>
+  <tbody>
+    <tr><td><a href="https://github.com/menotti/ld">menotti/ld</a></td><td>Lógica Digital: plano de ensino, slides, playlist das aulas, curso de Verilog no HDLBits, labs e simulações (<a href="https://menotti.pro.br/ld">menotti.pro.br/ld</a>)</td><td>MIT</td></tr>
+    <tr><td><a href="https://github.com/menotti/aoc">menotti/aoc</a></td><td>AOC1: labs na placa (do banner ao pipeline com VGA), simulações em assembly e Verilog e instruções de ambiente</td><td>domínio público (Unlicense)</td></tr>
+    <tr><td><a href="https://github.com/menotti/fpga">menotti/fpga</a></td><td>Minicurso de FPGA: slides, gravações e labs para várias placas da Terasic</td><td>domínio público (Unlicense)</td></tr>
+    <tr><td><a href="https://github.com/menotti/lightriscv">menotti/lightriscv</a></td><td>LightRISCV: RISC-V monociclo e multiciclo em SystemVerilog, com o programa de Fibonacci usado nos labs</td><td>sem licença declarada</td></tr>
+    <tr><td><a href="https://github.com/menotti/classroom50">menotti/classroom50</a></td><td>Classroom 50: ferramenta aberta (Fifty Foundation) para gerenciar e corrigir automaticamente as atividades entregues pelo GitHub</td><td>GPL-3.0</td></tr>
+    <tr><td><a href="https://github.com/DC-UFSCar">DC-UFSCar</a></td><td>Modelos das atividades de simulação (cada uma com <span class="mono">setup.sh</span>, <span class="mono">run.sh</span> e testes automáticos)</td><td>—</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="leituras">Livros e outras referências</h2>
+<ul>
+  <li>R. Menotti e R. S. Ferreira, <i>Introdução à Lógica Digital com Verilog</i>, 2023.</li>
+  <li>S. Harris e D. Harris, <i>Digital Design and Computer Architecture, RISC-V Edition</i>. É a base do monociclo, do multiciclo S0–S10 e do pipeline dos slides de AOC1.</li>
+  <li>D. Patterson e J. Hennessy, <i>Computer Organization and Design: The Hardware/Software Interface</i> (edição RISC-V). Base da ULA, da multiplicação e divisão, do ponto flutuante, da cache e da memória virtual nos slides de AOC1.</li>
+  <li>B. Levy, <a href="https://github.com/BrunoLevy/learn-fpga/tree/master/FemtoRV/TUTORIALS/FROM_BLINKER_TO_RISCV">From Blinker to RISC-V</a> (FemtoRV), de onde foi adaptado o <span class="mono">riscvmulti.sv</span> dos labs.</li>
+  <li><a href="https://hdlbits.01xz.net/">HDLBits</a>: exercícios de Verilog com correção automática.</li>
+  <li><a href="https://digitaljs.tilk.eu/">DigitalJS</a> e <a href="https://steveicarus.github.io/iverilog/">Icarus Verilog</a>: ferramentas usadas nas aulas.</li>
+  <li><a href="https://www.vlab.dc.ufscar.br/tutoriais/Sim/#wsl">Tutorial de simulação do vLab/DC</a>.</li>
+</ul>
+
+<h2 id="atividades-avaliadas">Sobre as atividades avaliadas</h2>
+<p>As simulações e os labs das disciplinas valem nota e são individuais (salvo quando o enunciado diz outra coisa). Por isso este site:</p>
+<ul>
+  <li><b>não publica</b> as respostas das atividades: onde uma lição toca num assunto de atividade, ela traz <b>perguntas para guiar</b> o raciocínio, não as linhas prontas;</li>
+  <li>pede que você <b>tente antes</b> de ver a solução nos simuladores (o mapa de Karnaugh, por exemplo, sugere conferir uma tentativa primeiro).</li>
+</ul>
+<p>E da sua parte: <b>não pegue código pronto</b> (de colega, de outro semestre ou de IA). Se alguma ajuda foi usada, entregue só o que você consegue <b>explicar linha por linha</b>, porque o professor pode cobrar esse entendimento — numa conversa, mudando o exercício na hora ou na prova, onde não há simulador. Dúvida sobre o que pode ou não pode? Pergunte ao professor antes de entregar.</p>
+
+<h2 id="creditos">Créditos deste site</h2>
+<ul>
+  <li><b>Uso de IA:</b> este site foi escrito com ajuda do <b>Claude</b> (Anthropic): textos, simuladores, questões e testes saíram de conversas com a IA, a partir dos resumos das disciplinas. As respostas são conferidas por testes automáticos, mas erros podem escapar; se achar algum, avise. E vale o conselho acima: IA ajuda a estudar, mas quem responde pelo que entrega é você.</li>
+  <li><b>Conteúdo:</b> texto, desenhos, exemplos e exercícios são originais, escritos a partir dos resumos das disciplinas e conferidos com os simuladores. Slides, listas e imagens do professor não são copiados aqui: para eles, use os repositórios acima.</li>
+  <li><b>Montador RISC-V:</b> reaproveitado do <a href="https://github.com/joao-terra-png/simulador-de0-cv">Simulador DE0-CV</a> (MIT), onde foi validado contra o GNU <span class="mono">as</span>.</li>
+  <li><b>Processador multiciclo do simulador:</b> modelo ciclo a ciclo escrito para seguir o comportamento do <span class="mono">riscvmulti.sv</span> do Lab 10 (adaptado do FemtoRV, de Bruno Levy). O código Verilog do lab não é reproduzido.</li>
+  <li><b>Lógica Digital:</b> a sequência dos tópicos, a notação e a numeração das identidades booleanas seguem os slides dos Profs. <b>Ricardo Menotti</b> e <b>Luciano de Oliveira Neris</b>, baseados no livro <i>Fundamentals of Digital Logic with Verilog Design</i>, de <b>S. Brown e Z. Vranesic</b> (3ª ed.). Os exemplos resolvidos, circuitos e máquinas de estados das lições são originais, escolhidos para não coincidir com os labs e as simulações avaliadas.</li>
+  <li><b>AOC1:</b> a sequência dos tópicos segue os slides do Prof. <b>Ricardo Menotti</b>, baseados nos livros de <b>Harris e Harris</b> e de <b>Patterson e Hennessy</b> citados acima. Os programas, sequências de endereços, atrasos e números dos exemplos são originais e não reproduzem os dos livros nem os das atividades avaliadas.</li>
+  <li><b>Organização das disciplinas</b> (ordem dos tópicos, nomes dos sinais, fluxo das atividades): conforme os repositórios públicos do Prof. Ricardo Menotti.</li>
+</ul>
+<p class="small muted">Este é um material de estudo feito por um estudante, com ajuda de IA; não é material oficial da UFSCar nem das disciplinas. Em caso de diferença, vale o que o professor passou em aula.</p>
+
+</main>
+</div>
+</body>
+</html>

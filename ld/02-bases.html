@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bases numéricas — Lógica Digital</title>
+<meta name="description" content="Binário, octal, decimal e hexadecimal: pesos dos bits, divisões sucessivas e conversão por grupos de 3 e 4 bits, com simulador.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/sims/num-sim.js"></script>
+<script defer src="../js/quiz/ld-num.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-02">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 2</p>
+<h1>Bases numéricas <span class="en">number systems</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>O circuito só entende 0 e 1, mas <span class="mono">1101011110</span> é difícil de ler e fácil de errar. Hexadecimal e octal são <b>apelidos compactos</b> para o binário: cada dígito hexa vale exatamente 4 bits, cada dígito octal vale 3. Por isso endereços, instruções e cores aparecem em hexa.</p>
+</section>
+
+<h2 id="posicional">1. O valor depende da posição</h2>
+<p>No decimal, <span class="mono">472 = 4·10² + 7·10¹ + 2·10⁰</span>. Qualquer <dfn class="term">base <span class="en">radix</span></dfn> r funciona igual: o dígito na posição i (contando da direita, a partir de 0) pesa r<sup>i</sup>.</p>
+<p class="mono" style="text-align:center">V = d<sub>n−1</sub>·r<sup>n−1</sup> + … + d<sub>1</sub>·r + d<sub>0</sub></p>
+<table>
+  <thead><tr><th>base</th><th>dígitos</th><th>exemplo</th></tr></thead>
+  <tbody>
+    <tr><td>2 (binário)</td><td>0 1</td><td><span class="mono">1011<sub>2</sub> = 8 + 0 + 2 + 1 = 11</span></td></tr>
+    <tr><td>8 (octal)</td><td>0 – 7</td><td><span class="mono">35<sub>8</sub> = 3·8 + 5 = 29</span></td></tr>
+    <tr><td>10 (decimal)</td><td>0 – 9</td><td><span class="mono">29</span></td></tr>
+    <tr><td>16 (hexadecimal)</td><td>0 – 9, A – F (A = 10 … F = 15)</td><td><span class="mono">1D<sub>16</sub> = 16 + 13 = 29</span></td></tr>
+  </tbody>
+</table>
+<p>Como <span class="mono">101</span> vale coisas diferentes em cada base, escreva a base em subscrito quando houver dúvida (<span class="mono">101<sub>2</sub></span> = 5, <span class="mono">101<sub>16</sub></span> = 257). Em código, os prefixos <span class="mono">0b</span> e <span class="mono">0x</span> fazem esse papel.</p>
+
+<h2 id="simulador">2. Simulador: ligue os bits</h2>
+<p>Cada botão é um bit; o número embaixo é o peso dele. Clique para ligar e desligar, ou digite em qualquer base. Abra “Decimal → binário” para ver as divisões sucessivas do valor atual.</p>
+<num-sim bits="8" value="202"></num-sim>
+
+<h2 id="dec-bin">3. Decimal → binário</h2>
+<p><b>Divisões sucessivas:</b> divida por 2 e anote o resto; repita com o quociente até chegar a 0. Os restos, <b>lidos de baixo para cima</b>, são o número binário. O primeiro resto é o LSB: dividir por 2 “descasca” o bit menos significativo.</p>
+<p><b>Por potências:</b> tire a maior potência de 2 que cabe, depois a próxima, e assim por diante. 45 = 32 + 8 + 4 + 1 → bits nas posições 5, 3, 2 e 0 → <span class="mono">101101</span>. Para números pequenos, é mais rápido.</p>
+<p>O mesmo método serve para qualquer base: para hexa, divida por 16 (restos de 0 a 15, escritos 0–F).</p>
+
+<h2 id="grupos">4. Binário ↔ octal e hexa: grupos de bits</h2>
+<p>Como 8 = 2³ e 16 = 2⁴, a conversão é direta: separe os bits em grupos de 3 (octal) ou 4 (hexa) <b>a partir da direita</b>, completando com zeros à esquerda, e troque cada grupo pelo dígito.</p>
+<p class="mono" style="text-align:center">1 0110 1110<sub>2</sub> → 0001 | 0110 | 1110 → 1 6 E → 16E<sub>16</sub></p>
+<p class="mono" style="text-align:center">1 0110 1110<sub>2</sub> → 101 | 101 | 110 → 5 5 6 → 556<sub>8</sub></p>
+<p>Para voltar, troque cada dígito pelos seus 3 ou 4 bits. Decimal ↔ hexa? Passe pelo binário, ou use os pesos (16², 16¹, 16⁰).</p>
+<table>
+  <thead><tr><th>hexa</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead>
+  <tbody class="mono"><tr><td>bits</td><td>0000</td><td>0001</td><td>0010</td><td>0011</td><td>0100</td><td>0101</td><td>0110</td><td>0111</td><td>1000</td><td>1001</td><td>1010</td><td>1011</td><td>1100</td><td>1101</td><td>1110</td><td>1111</td></tr></tbody>
+</table>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Converta 202<sub>10</sub> para binário, hexa e octal.</p>
+  <ol class="steps">
+    <li><b>Divisões por 2:</b> 202 → resto 0; 101 → 1; 50 → 0; 25 → 1; 12 → 0; 6 → 0; 3 → 1; 1 → 1.</li>
+    <li><b>Restos de baixo para cima:</b> <span class="mono">11001010<sub>2</sub></span>. Conferindo pelos pesos: 128 + 64 + 8 + 2 = 202. ✓</li>
+    <li><b>Hexa (grupos de 4):</b> <span class="mono">1100 | 1010</span> → C A → <span class="mono">CA<sub>16</sub></span>. Conferindo: 12·16 + 10 = 202. ✓</li>
+    <li><b>Octal (grupos de 3 a partir da direita):</b> <span class="mono">011 | 001 | 010</span> → 3 1 2 → <span class="mono">312<sub>8</sub></span>. Conferindo: 3·64 + 1·8 + 2 = 202. ✓</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld02-tobin,ld02-tohex,ld02-todec,ld02-oct,ld02-range" lesson="ld-02"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Restos de baixo para cima.</b> O primeiro resto é o LSB (fica à direita).</li>
+    <li><b>Grupos a partir da direita.</b> Agrupar da esquerda muda o número quando a quantidade de bits não é múltipla de 3 ou 4.</li>
+    <li><b>Posições começam em 0.</b> O bit mais à direita pesa 2⁰ = 1.</li>
+    <li><b>Hexa não é decimal com letras.</b> <span class="mono">10<sub>16</sub></span> = 16, não 10.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

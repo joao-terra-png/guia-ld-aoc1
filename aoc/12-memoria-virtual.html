@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memória virtual — AOC1</title>
+<meta name="description" content="Endereço virtual e físico, páginas e molduras, tabela de páginas, falta de página, TLB, tamanho da tabela e tabelas em vários níveis, com simulador de tradução de endereços.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/aoc.js"></script>
+<script defer src="../js/sims/mem-sim.js"></script>
+<script defer src="../js/quiz/aoc.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-12">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 12</p>
+<h1>Memória virtual <span class="en">virtual memory</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Vários programas rodam ao mesmo tempo, e cada um foi compilado como se tivesse a memória inteira só para ele, começando no mesmo endereço. A <b>memória virtual</b> dá a cada processo o seu próprio espaço de endereços: o endereço que o programa usa (<dfn class="term">virtual <span class="en">virtual address</span></dfn>) é traduzido pelo hardware para um endereço real da RAM (<dfn class="term">físico <span class="en">physical address</span></dfn>). Com isso, um programa não enxerga nem estraga a memória do outro, e o sistema pode usar o disco para fingir que há mais RAM do que existe. É a mesma ideia da <a href="11-cache.html">cache</a>, um nível abaixo: a RAM funciona como cache do disco.</p>
+</section>
+
+<h2 id="paginas">1. Páginas e molduras</h2>
+<p>A tradução não é feita byte a byte, e sim em pedaços de tamanho fixo. O espaço virtual é dividido em <dfn class="term">páginas <span class="en">pages</span></dfn> e a RAM em <dfn class="term">molduras <span class="en">frames, physical pages</span></dfn> do mesmo tamanho (tipicamente 4 KiB). O endereço se divide em dois pedaços:</p>
+<table>
+  <thead><tr><th>número da página virtual (VPN)</th><th>offset</th></tr></thead>
+  <tbody><tr><td>traduzido para o número da moldura (PPN)</td><td><b>copiado igual</b>: log₂(tamanho da página) bits</td></tr></tbody>
+</table>
+<p class="mono">endereço físico = PPN × tamanho da página + offset</p>
+
+<h2 id="tabela">2. A tabela de páginas</h2>
+<p>Cada processo tem uma <dfn class="term">tabela de páginas <span class="en">page table</span></dfn> na memória, indexada pela VPN. Um registrador do processador aponta para a tabela do processo atual (no RISC-V, o <span class="mono">satp</span>); trocar de processo é trocar esse ponteiro. Cada entrada guarda:</p>
+<ul>
+  <li><b>bit de validade</b>: se a página está na RAM;</li>
+  <li>o <b>PPN</b>, se estiver; senão, onde ela está no disco;</li>
+  <li>bit de <b>sujo</b> (foi escrita?), bit de <b>referência</b> (foi usada recentemente?) e <b>permissões</b> (ler, escrever, executar, acessível pelo usuário).</li>
+</ul>
+
+<h2 id="falta">3. Falta de página</h2>
+<p>Se a entrada não é válida, acontece uma <dfn class="term">falta de página <span class="en">page fault</span></dfn>: uma exceção, tratada pelo <b>sistema operacional</b>. Ele escolhe uma moldura (se não houver livre, expulsa uma página; se ela estiver suja, grava no disco), lê a página do disco, atualiza a tabela e reexecuta a instrução que falhou.</p>
+<p>Um acesso ao disco custa milhões de ciclos. Por isso as decisões são diferentes das da cache:</p>
+<table>
+  <thead><tr><th></th><th>cache</th><th>memória virtual</th></tr></thead>
+  <tbody>
+    <tr><td>unidade</td><td>bloco (dezenas de bytes)</td><td>página (KiB)</td></tr>
+    <tr><td>falta tratada por</td><td>hardware</td><td>sistema operacional (software)</td></tr>
+    <tr><td>onde o bloco pode ficar</td><td>direta ou N vias</td><td><b>qualquer</b> moldura (totalmente associativa)</td></tr>
+    <tr><td>substituição</td><td>LRU, FIFO, aleatória</td><td>aproximação de LRU com o bit de referência</td></tr>
+    <tr><td>escrita</td><td>write-through ou write-back</td><td>sempre <b>write-back</b> (escrever no disco a cada store seria lento demais)</td></tr>
+  </tbody>
+</table>
+
+<h2 id="tlb">4. TLB: a cache da tradução</h2>
+<p>A tabela de páginas fica na memória. Sem nada mais, todo load custaria <b>dois</b> acessos: um para ler a entrada da tabela e outro para o dado. A <dfn class="term">TLB <span class="en">translation lookaside buffer</span></dfn> é uma pequena cache, geralmente totalmente associativa, que guarda as traduções recentes (VPN → PPN). O caminho de um acesso fica:</p>
+<ol>
+  <li>procura a VPN na TLB; se acha (<b>TLB hit</b>), já tem o PPN;</li>
+  <li>senão (<b>TLB miss</b>), lê a tabela de páginas; se a entrada é válida, coloca a tradução na TLB;</li>
+  <li>se a entrada não é válida, é <b>falta de página</b>: o SO traz a página, e o acesso é refeito.</li>
+</ol>
+<p>Com o endereço físico em mãos, aí sim o dado é procurado na cache. Note que um TLB miss <b>não</b> é uma falta de página: a página pode estar na RAM, só a tradução não estava na TLB.</p>
+
+<vm-sim></vm-sim>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: as primeiras traduções do simulador</h2>
+  <p>Páginas de 256 bytes, endereço virtual de 12 bits, 4 molduras, TLB de 2 entradas (LRU). No início, as páginas virtuais 0, 3 e 5 estão nas molduras 1, 0 e 3; a moldura 2 está livre; a TLB está vazia.</p>
+  <ol class="steps">
+    <li><b>Divisão:</b> offset = log₂ 256 = 8 bits (os 2 últimos dígitos hexa); VPN = 12 − 8 = 4 bits (o primeiro dígito hexa). 16 páginas virtuais, 4 molduras: endereço físico de 10 bits.</li>
+    <li><b>0x0A4:</b> VPN 0, offset A4. TLB vazia → miss; tabela: página 0 na moldura 1. Físico = 1 × 256 + 0xA4 = <b>0x1A4</b>. TLB = {0→1}.</li>
+    <li><b>0x31C:</b> VPN 3 → TLB miss; tabela: moldura 0. Físico = <b>0x01C</b>. TLB = {0→1, 3→0}.</li>
+    <li><b>0x0F0:</b> VPN 0 → <b>TLB hit</b>. Físico = <b>0x1F0</b>.</li>
+    <li><b>0x7B0:</b> VPN 7 → TLB miss, e a tabela diz que a página não está na RAM: <b>falta de página</b>. A moldura 2 está livre, a página vai para ela. Físico = <b>0x2B0</b>. A TLB está cheia: sai a 3, usada há mais tempo. TLB = {0→1, 7→2}.</li>
+    <li><b>W 0x320:</b> VPN 3 → TLB miss (acabou de sair), mas a página está na moldura 0: não é falta de página. Físico = <b>0x020</b>, e a página 3 fica <b>suja</b>. Sai da TLB a 0.</li>
+    <li><b>0x210:</b> VPN 2 → falta de página, e não há moldura livre. LRU entre as páginas na RAM: a 5 nunca foi usada, então sai ela (não está suja: não precisa gravar no disco). A página 2 vai para a moldura 3. Físico = <b>0x310</b>.</li>
+    <li>Continue no simulador com “Próximo”. No fim: 1 TLB hit em 8 acessos e 4 faltas de página.</li>
+  </ol>
+</section>
+
+<h2 id="tamanho">5. O tamanho da tabela de páginas</h2>
+<p>Endereço virtual de 32 bits com páginas de 4 KiB: offset de 12 bits, VPN de 20 bits, ou seja, 2²⁰ ≈ 1 milhão de entradas. Com 4 bytes por entrada, são <b>4 MiB por processo</b>, mesmo para um programa minúsculo. Com 64 bits de endereço, uma tabela simples seria impossível.</p>
+<p>A solução é a tabela em <b>vários níveis</b>: a VPN é cortada em pedaços; o primeiro pedaço indexa uma tabela pequena cujas entradas apontam para tabelas do segundo nível, e assim por diante. Só existem as tabelas das regiões que o programa realmente usa. O <b>Sv32</b> do RISC-V faz exatamente isso: endereço virtual de 32 bits, páginas de 4 KiB e VPN de 20 bits dividida em dois pedaços de 10 bits (2 níveis, cada tabela com 1 024 entradas de 4 bytes = uma página).</p>
+
+<h2 id="protecao">6. Proteção</h2>
+<p>Como só o sistema operacional pode mudar a tabela de páginas e o <span class="mono">satp</span> (em modo privilegiado), um processo não consegue nem formar um endereço físico de outro. As permissões da entrada também impedem, por exemplo, escrever no código ou executar dados; violar uma delas gera uma exceção.</p>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc12-translate,aoc12-bits,aoc12-vm" lesson="aoc-12"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>O offset não é traduzido.</b> Só a VPN vira PPN; os bits do offset passam iguais.</li>
+    <li><b>VPN e PPN podem ter tamanhos diferentes</b>: dependem do tamanho do espaço virtual e da RAM, não da página.</li>
+    <li><b>TLB miss ≠ falta de página.</b> O primeiro é resolvido lendo a tabela (hardware ou uma rotina curta); o segundo precisa do disco.</li>
+    <li><b>Entradas da tabela = 2^(bits da VPN)</b>, existindo a página ou não. É isso que deixa a tabela simples tão grande.</li>
+    <li><b>Página suja expulsa = escrita no disco.</b> Página limpa só é descartada.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

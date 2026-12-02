@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latches e flip-flops — Lógica Digital</title>
+<meta name="description" content="Como um circuito guarda um bit: latch SR, latch D, flip-flop D mestre-escravo e por borda, clear e preset, flip-flop T, com diagramas de tempo editáveis.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/seq.js"></script>
+<script defer src="../js/sims/wave-sim.js"></script>
+<script defer src="../js/quiz/ld-seq.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-13">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 13</p>
+<h1>Latches e flip-flops <span class="en">latches and flip-flops</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Até aqui, a saída dependia só das entradas <b>de agora</b>. Um contador, um semáforo ou um processador precisam lembrar o que aconteceu antes. Circuitos com memória se chamam <dfn class="term">sequenciais <span class="en">sequential circuits</span></dfn>, e a peça básica que guarda um bit é o latch ou o flip-flop. Tudo o que vem depois (registradores, contadores, máquinas de estados, o banco de registradores do processador) é feito com eles.</p>
+</section>
+
+<h2 id="realimentacao">1. Memória vem de realimentação</h2>
+<p>Ligue dois inversores em laço: a saída do segundo volta na entrada do primeiro. Se um ponto vale 1, o outro vale 0, que mantém o primeiro em 1 — para sempre. São dois estados estáveis, ou seja, <b>um bit guardado</b>. O problema é que não há como mudar o valor. Trocando os inversores por portas NOR, ganhamos entradas para escrever.</p>
+
+<h2 id="sr">2. O latch SR</h2>
+<p>Duas portas NOR em laço cruzado. A entrada <b>S</b> (<i>set</i>) põe Q em 1; a entrada <b>R</b> (<i>reset</i>) põe Q em 0; com as duas em 0, o latch <b>mantém</b> o valor.</p>
+<table>
+  <thead><tr><th>S</th><th>R</th><th>Q seguinte</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>0</td><td>0</td><td>Q (mantém)</td><td>memória</td></tr>
+    <tr><td>0</td><td>1</td><td>0</td><td>reset</td></tr>
+    <tr><td>1</td><td>0</td><td>1</td><td>set</td></tr>
+    <tr><td>1</td><td>1</td><td>0 (e Q' = 0 também)</td><td>evitar</td></tr>
+  </tbody>
+</table>
+<p>Com S = R = 1 as duas saídas vão a 0, e Q' deixa de ser o complemento de Q. Pior: se S e R voltam a 0 <b>ao mesmo tempo</b>, as duas portas tentam mudar juntas e o resultado depende de atrasos minúsculos — é imprevisível. No diagrama abaixo, clique nas formas de onda de S e R para experimentar.</p>
+<wave-sim kinds="sr" steps="16" s="0110000000110000" r="0000011000110000" heading="Latch SR"></wave-sim>
+
+<h2 id="latchd">3. Latch com habilitação e latch D</h2>
+<p>Acrescentando dois ANDs na frente, S e R só chegam ao latch quando uma entrada de habilitação C (de <i>clock</i>) vale 1: é o <dfn class="term">latch SR com habilitação <span class="en">gated SR latch</span></dfn>. Ligando S = D e R = D', o caso proibido desaparece: é o <dfn class="term">latch D <span class="en">gated D latch</span></dfn>.</p>
+<ul>
+  <li><b>C = 1:</b> o latch é <b>transparente</b>: Q segue D.</li>
+  <li><b>C = 0:</b> Q congela no último valor.</li>
+</ul>
+<p>Ele é <b>sensível a nível</b>: durante todo o tempo em que C = 1, qualquer mudança em D passa para Q.</p>
+
+<h2 id="flipflop">4. Flip-flop D: só na borda</h2>
+<p>Num contador, a saída do elemento de memória volta, por uma lógica, para a própria entrada. Com um latch transparente, o valor novo entraria, passaria pela lógica, entraria de novo… várias vezes no mesmo pulso de clock. É preciso que a mudança aconteça <b>num instante só</b>. É isso que o <dfn class="term">flip-flop <span class="en">flip-flop</span></dfn> garante.</p>
+<ul>
+  <li><b>Mestre-escravo:</b> dois latches D em série, com habilitações opostas. Com C = 1 o mestre segue D e o escravo está fechado; quando C cai, o mestre fecha e o escravo copia o que ele guardou. Q muda só na <b>borda de descida</b>.</li>
+  <li><b>Por borda de subida</b> (o mais comum): Q recebe o valor de D no instante em que C passa de 0 para 1, e ignora D no resto do tempo.</li>
+</ul>
+<p>Compare os três com <b>as mesmas entradas</b>. Mude D enquanto C está em 1 e veja quem reage. Use o controle deslizante para ler o que cada um fez em cada instante.</p>
+<wave-sim kinds="dlatch,dff,ms" steps="24" d="011010011100101101100110" heading="Latch D × flip-flop D × mestre-escravo"></wave-sim>
+
+<h2 id="clear">5. Clear e preset</h2>
+<p>Ao ligar o circuito, os flip-flops podem começar com qualquer valor. As entradas <dfn class="term">clear <span class="en">clear / reset</span></dfn> (força Q = 0) e <dfn class="term">preset <span class="en">preset</span></dfn> (força Q = 1) colocam o circuito num estado conhecido. Quando agem <b>imediatamente</b>, sem esperar o clock, são <dfn class="term">assíncronas <span class="en">asynchronous</span></dfn>. Quando só valem na próxima borda, são <b>síncronas</b> (na prática, uma porta AND na frente do D). Nas placas, costumam ser ativas em 0 (Clear_n, Resetn).</p>
+<wave-sim kinds="dff" steps="20" d="11111111111111111111" clear heading="Flip-flop D com clear assíncrono (clique na linha Clr)"></wave-sim>
+
+<h2 id="t">6. Flip-flop T</h2>
+<p>O <dfn class="term">flip-flop T <span class="en">toggle flip-flop</span></dfn> tem uma entrada T: com T = 0 ele mantém Q; com T = 1 ele <b>inverte</b> Q a cada borda. É um flip-flop D com <span class="mono">D = T ⊕ Q</span>. Com T = 1 fixo, Q completa um ciclo a cada duas bordas: <b>divide a frequência do clock por 2</b>. Ele é a base dos contadores da <a href="14-contadores.html">próxima lição</a>.</p>
+<wave-sim kinds="tff" steps="20" t="11111111000011111111" heading="Flip-flop T"></wave-sim>
+<p>O livro-texto também mostra o flip-flop JK (J = set, K = reset, J = K = 1 inverte). Ele junta SR e T num só, mas hoje quase não é usado em projeto: o D é mais simples de raciocinar e é o que as FPGAs oferecem.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Com Q = 0 no início, o clock C e o dado D são, instante a instante, <span class="mono">C = 0 1 1 1 0 0 1 1</span> e <span class="mono">D = 1 1 0 1 1 0 0 1</span>. Ache Q para um latch D e para um flip-flop D de borda de subida.</p>
+  <ol class="steps">
+    <li><b>Latch D:</b> segue D enquanto C = 1 (instantes 1, 2, 3, 6, 7) e congela com C = 0. Q = <span class="mono">0 1 0 1 1 1 0 1</span>. Repare que ele mudou três vezes no primeiro pulso.</li>
+    <li><b>Flip-flop D:</b> bordas de subida nos instantes 1 e 6. No instante 1, D = 1; no instante 6, D = 0. Q = <span class="mono">0 1 1 1 1 1 0 0</span>.</li>
+    <li><b>Conclusão:</b> o flip-flop ignora as mudanças de D entre as bordas — no instante 2 o D foi a 0 e Q nem percebeu. É esse comportamento que torna o projeto síncrono previsível.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld13-sr,ld13-dtype,ld13-tff,ld13-concept" lesson="ld-13"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Latch ≠ flip-flop.</b> Latch: nível (transparente). Flip-flop: borda. Em prova, olhe o triângulo na entrada de clock do símbolo: ele indica borda.</li>
+    <li><b>Mestre-escravo muda na descida</b> (com mestre habilitado em C = 1), mas captura o último valor de D <b>antes</b> da descida.</li>
+    <li><b>SR com S = R = 1</b> não é “mantém” nem “inverte”: é o caso proibido.</li>
+    <li><b>Clear assíncrono age na hora</b>; clear síncrono espera a borda.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

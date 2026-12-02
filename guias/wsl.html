@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WSL passo a passo — Guias</title>
+<meta name="description" content="Como instalar e usar o WSL (Linux dentro do Windows) para as simulações de Lógica Digital e AOC1: iverilog, RISC-V, VS Code, git e entrega das atividades, sem se perder nas pastas.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/sims/path-conv.js"></script>
+</head>
+<body data-disc="guias" data-lesson="guia-wsl">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Guias · Ferramentas</p>
+<h1>WSL passo a passo <span class="en">Windows Subsystem for Linux</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>As simulações de LD e AOC1 (Icarus Verilog, montador RISC-V, os scripts <span class="mono">setup.sh</span> e <span class="mono">run.sh</span> das atividades) foram feitas para <b>Linux</b>. O <dfn class="term">WSL <span class="en">Windows Subsystem for Linux</span></dfn> coloca um Ubuntu de verdade dentro do seu Windows, sem dual boot e sem máquina virtual para configurar.</p>
+  <p>A parte que mais confunde: passam a existir <b>dois sistemas de arquivos</b>, o do Windows e o do Linux. Este guia mostra onde cada coisa fica e em qual terminal cada comando é digitado.</p>
+</section>
+
+<div class="box nota"><h3>Como ler este guia</h3>
+  <p>Cada bloco de comandos diz onde ele deve ser digitado:</p>
+  <p><span class="where win">PowerShell</span> terminal do <b>Windows</b> · <span class="where linux">Ubuntu</span> terminal do <b>Linux</b> (WSL), com o prompt <span class="mono">seu-usuario@PC:~$</span></p>
+  <p>Linhas começando com <span class="mono">#</span> são comentários: o botão <b>Copiar</b> já deixa elas de fora.</p>
+</div>
+
+<div class="box nota"><h3>Sem tempo de instalar nada?</h3>
+  <p>Os repositórios das disciplinas (<a href="https://github.com/menotti/ld">menotti/ld</a> e <a href="https://github.com/menotti/aoc">menotti/aoc</a>) e cada atividade têm um botão <b>Open in GitHub Codespaces</b>. Ele abre um VS Code no navegador, já com Linux e as ferramentas instaladas, e funciona em qualquer computador. O WSL vale a pena para trabalhar offline e sem limite de horas.</p>
+  <p>Para os labs <b>da placa</b> (DE0-CV), você pode testar o circuito no navegador antes de ir ao laboratório, com o <a href="https://joao-terra-png.github.io/simulador-de0-cv/">Simulador DE0-CV</a>.</p>
+</div>
+
+<h2 id="instalar">1. Instalar o WSL e o Ubuntu</h2>
+<p>Precisa de Windows 10 (versão 2004 ou mais nova) ou Windows 11. Abra o menu Iniciar, digite <b>PowerShell</b>, clique com o botão direito e escolha <b>Executar como administrador</b>.</p>
+<p><span class="where win">PowerShell (admin)</span></p>
+<pre class="cmd"><code>wsl --install</code></pre>
+<ol>
+  <li>Esse comando instala o WSL 2 e o Ubuntu. <b>Reinicie o computador</b> quando ele pedir.</li>
+  <li>Depois de reiniciar, o Ubuntu abre sozinho (ou procure <b>Ubuntu</b> no menu Iniciar). Na primeira vez ele demora uns minutos.</li>
+  <li>Ele pede um <b>nome de usuário</b> e uma <b>senha</b> do Linux. Use letras minúsculas, sem espaço nem acento (ex.: <span class="mono">ana</span>). Essa conta é só do Linux, não precisa ser a do Windows.</li>
+  <li>Ao digitar a senha, <b>nada aparece na tela</b>, nem asteriscos. É normal: digite e aperte Enter. Guarde essa senha, porque o <span class="mono">sudo</span> vai pedi-la.</li>
+</ol>
+<p>Para conferir, de volta ao PowerShell (não precisa ser administrador):</p>
+<p><span class="where win">PowerShell</span></p>
+<pre class="cmd"><code># lista as distribuições: a coluna VERSION deve mostrar 2
+wsl -l -v
+# se o WSL já existia no seu PC, mas sem Ubuntu:
+wsl --install -d Ubuntu</code></pre>
+
+<h2 id="onde">2. Onde você está: os dois “mundos”</h2>
+<p>O terminal do Ubuntu sempre mostra <span class="mono">usuario@PC:<b>pasta</b>$</span>. O <span class="mono">~</span> (til) é a sua <b>pasta pessoal do Linux</b>, ou seja, <span class="mono">/home/usuario</span>. Ela <b>não</b> é a sua pasta de usuário do Windows.</p>
+<figure>
+<svg viewBox="0 0 640 200" role="img" aria-label="Dois sistemas de arquivos: o Windows vê o Linux em \\wsl.localhost\Ubuntu, e o Linux vê o disco C do Windows em /mnt/c.">
+  <style>.bx1{fill:var(--info-soft);stroke:var(--info)}.bx2{fill:var(--good-soft);stroke:var(--good)}.t1{font:600 14px var(--font);fill:var(--ink)}.t2{font:12px var(--mono);fill:var(--ink)}.t3{font:12px var(--font);fill:var(--muted)}.ar{stroke:var(--muted);stroke-width:1.5;fill:none}</style>
+  <rect class="bx1" x="10" y="10" width="280" height="180" rx="12"/>
+  <text class="t1" x="30" y="38">Windows</text>
+  <text class="t2" x="30" y="70">C:\Users\Ana\Downloads</text>
+  <text class="t2" x="30" y="95">C:\Users\Ana\Desktop</text>
+  <text class="t3" x="30" y="140">o Linux aparece como</text>
+  <text class="t2" x="30" y="162">\\wsl.localhost\Ubuntu\…</text>
+  <rect class="bx2" x="350" y="10" width="280" height="180" rx="12"/>
+  <text class="t1" x="370" y="38">Ubuntu (WSL)</text>
+  <text class="t2" x="370" y="70">/home/ana  (= ~)</text>
+  <text class="t2" x="370" y="95">~/labs/riscv-multi</text>
+  <text class="t3" x="370" y="140">o disco C: aparece como</text>
+  <text class="t2" x="370" y="162">/mnt/c/Users/Ana/…</text>
+  <path class="ar" d="M290 150 C320 150 320 150 350 150" marker-end="url(#a1)"/><path class="ar" d="M350 120 C320 120 320 120 290 120" marker-end="url(#a1)"/>
+  <defs><marker id="a1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+</svg>
+<figcaption>Os dois mundos se enxergam, mas cada um usa um formato de caminho.</figcaption>
+</figure>
+<p><b>Regra de ouro:</b> guarde os labs <b>dentro do Linux</b>, por exemplo em <span class="mono">~/labs</span>. Trabalhar em <span class="mono">/mnt/c/…</span> funciona, mas é muito mais lento e costuma dar erro de permissão (<span class="mono">Permission denied</span>) e de fim de linha (<span class="mono">^M</span>).</p>
+<path-conv distro="Ubuntu"></path-conv>
+
+<h3 id="comandos">Os 10 comandos que você vai usar</h3>
+<div class="wide" style="overflow-x:auto">
+<table>
+  <thead><tr><th>comando</th><th>o que faz</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">pwd</td><td>mostra em que pasta você está</td></tr>
+    <tr><td class="mono">ls</td><td>lista os arquivos da pasta (<span class="mono">ls -la</span> mostra também os ocultos, como <span class="mono">.github</span>)</td></tr>
+    <tr><td class="mono">cd pasta</td><td>entra na pasta; <span class="mono">cd ..</span> sobe uma; <span class="mono">cd ~</span> (ou só <span class="mono">cd</span>) volta para a pasta pessoal</td></tr>
+    <tr><td class="mono">mkdir -p ~/labs</td><td>cria a pasta (o <span class="mono">-p</span> não reclama se ela já existir)</td></tr>
+    <tr><td class="mono">code .</td><td>abre a pasta atual no VS Code (o ponto significa “aqui”)</td></tr>
+    <tr><td class="mono">explorer.exe .</td><td>abre a pasta atual no Explorador de Arquivos do Windows</td></tr>
+    <tr><td class="mono">cp origem destino</td><td>copia um arquivo; ex.: <span class="mono">cp /mnt/c/Users/Ana/Downloads/x.v .</span></td></tr>
+    <tr><td class="mono">clear</td><td>limpa a tela</td></tr>
+    <tr><td><kbd>Tab</kbd></td><td>completa nomes de pastas e arquivos: digite o começo e aperte Tab</td></tr>
+    <tr><td><kbd>↑</kbd> / <kbd>Ctrl</kbd>+<kbd>C</kbd></td><td>repete comandos anteriores / interrompe o que está rodando</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="ferramentas">3. Instalar as ferramentas das disciplinas</h2>
+<p>Cada atividade tem um <span class="mono">setup.sh</span> que instala o que ela precisa, e basta rodá-lo uma vez por computador. Se preferir instalar tudo de uma vez:</p>
+<p><span class="where linux">Ubuntu</span></p>
+<pre class="cmd"><code># atualiza a lista de pacotes (pede a senha do Linux)
+sudo apt update
+# simulador de Verilog, git, make e o RISC-V (montador, ligador e QEMU)
+sudo apt install -y git make iverilog gtkwave gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu qemu-user qemu-user-static</code></pre>
+<p>Para que serve cada um:</p>
+<ul>
+  <li><b>iverilog</b> (Icarus Verilog): compila e simula o Verilog/SystemVerilog, em LD e AOC.</li>
+  <li><b>gtkwave</b>: abre as formas de onda (<span class="mono">.vcd</span>).</li>
+  <li><b>riscv64-unknown-elf</b>: monta os programas que rodam no processador simulado (labs do monociclo, multiciclo e pipeline).</li>
+  <li><b>riscv64-linux-gnu + qemu-user</b>: montam e executam programas assembly RISC-V “de verdade”, como o <span class="mono">getting-started-asm</span>.</li>
+</ul>
+<p>Para conferir:</p>
+<p><span class="where linux">Ubuntu</span></p>
+<pre class="cmd"><code>iverilog -V | head -1
+riscv64-unknown-elf-as --version | head -1
+qemu-riscv64 --version | head -1</code></pre>
+<p class="small muted">Se aparecer <span class="mono">Unable to locate package</span>, rode o <span class="mono">sudo apt update</span> antes. As versões mudam de um Ubuntu para outro, e qualquer uma recente serve.</p>
+
+<h2 id="vscode">4. VS Code ligado ao WSL</h2>
+<ol>
+  <li>Instale o <a href="https://code.visualstudio.com/">VS Code</a> <b>no Windows</b>. Não é preciso instalar nada no Ubuntu.</li>
+  <li>No VS Code, instale a extensão <b>WSL</b> (da Microsoft).</li>
+  <li>No terminal do Ubuntu, entre na pasta do lab e digite <span class="mono">code .</span>. Na primeira vez ele instala um pedacinho do VS Code dentro do Linux.</li>
+  <li>Confira o canto inferior esquerdo: deve aparecer <b>WSL: Ubuntu</b>. O terminal integrado (<kbd>Ctrl</kbd>+<kbd>'</kbd>) agora já é o do Linux.</li>
+  <li>Extensões úteis indicadas no repositório de AOC: <b>Verilog</b> (mshr-h), <b>Surfer</b> ou <b>WaveTrace</b> (formas de onda dentro do VS Code), <b>DigitalJS</b> (desenha o circuito) e <b>RISCV</b> (cores no assembly). Instale-as com o VS Code já conectado ao WSL.</li>
+</ol>
+<div class="box nota"><h3>O gtkwave não abre?</h3><p>Programas com janela funcionam direto no Windows 11. Se não abrir no seu computador, use a extensão Surfer ou WaveTrace no VS Code, ou a aba <b>Ondas</b> do <a href="https://joao-terra-png.github.io/simulador-de0-cv/">Simulador DE0-CV</a>, que também abre arquivos <span class="mono">.vcd</span>.</p></div>
+
+<h2 id="git">5. Git e login no GitHub (uma vez só)</h2>
+<p>As atividades são entregues com <span class="mono">git push</span>. Configure seu nome, seu e-mail (o mesmo da conta do GitHub) e o login:</p>
+<p><span class="where linux">Ubuntu</span></p>
+<pre class="cmd"><code>git config --global user.name "Seu Nome"
+git config --global user.email "seu-email-do-github@exemplo.com"
+# evita o erro de fim de linha (^M) em scripts .sh
+git config --global core.autocrlf input
+# GitHub CLI: faz o login pelo navegador e configura o git para você
+sudo apt install -y gh
+gh auth login</code></pre>
+<p>No <span class="mono">gh auth login</span> responda: <b>GitHub.com</b> → <b>HTTPS</b> → <b>Yes</b> (autenticar o git) → <b>Login with a web browser</b>. Ele mostra um código de 8 letras; abra o link, cole o código e autorize. Pronto: <span class="mono">git push</span> não vai mais pedir senha.</p>
+
+<h2 id="atividade">6. Fazendo uma simulação, do começo ao fim</h2>
+<p>As simulações são entregues no GitHub e corrigidas automaticamente. Em AOC o link vem pelo <a href="https://classroom50.org/">Classroom 50</a>, e em LD pelo GitHub Classroom, sempre postado no AVA. Ao aceitar a tarefa, você ganha um repositório só seu, com um nome como <span class="mono">aoc-2025s2-riscv-multi-SEUUSUARIO</span>.</p>
+<ol class="steps">
+  <li><b>Vá para a pasta de labs</b> (dentro do Linux!):
+    <p><span class="where linux">Ubuntu</span></p>
+    <pre class="cmd"><code>mkdir -p ~/labs
+cd ~/labs</code></pre></li>
+  <li><b>Clone o seu repositório.</b> Copie o endereço no botão verde <b>Code</b> da página da tarefa:
+    <pre class="cmd"><code>git clone https://github.com/DC-UFSCar/NOME-DA-TAREFA-SEUUSUARIO
+cd NOME-DA-TAREFA-SEUUSUARIO</code></pre>
+    <p class="small muted">Dica: depois de <span class="mono">cd NOME</span>, aperte <kbd>Tab</kbd> para completar o nome comprido.</p></li>
+  <li><b>Instale o que a tarefa precisa</b> (só na primeira tarefa de cada tipo):
+    <pre class="cmd"><code>./setup.sh</code></pre></li>
+  <li><b>Abra no VS Code e edite só o que o enunciado pede</b>, sempre arquivos da <b>raiz</b> do repositório:
+    <pre class="cmd"><code>code .</code></pre>
+    <p>As pastas <span class="mono">.github</span> e <span class="mono">tests</span> são protegidas: mexer nelas pode <b>zerar</b> a atividade.</p></li>
+  <li><b>Teste antes de entregar.</b> O mesmo teste da correção automática roda no seu computador:
+    <pre class="cmd"><code>./run.sh</code></pre>
+    <p>Saiu <b>OK</b>? Pode entregar. Saiu <b>ERRO</b>? Compare a saída esperada com a obtida, que o script mostra. Nas atividades em assembly, <span class="mono">make NOME</span> monta e roda o arquivo <span class="mono">NOME.s</span>.</p></li>
+  <li><b>Entregue</b>: confira o que mudou, adicione <b>só</b> os arquivos que você editou e envie.
+    <pre class="cmd"><code>git status
+git diff
+git add arquivo-que-voce-editou.sv
+git commit -m "completa writeBackEn e Address"
+git push</code></pre></li>
+  <li><b>Confira a nota</b> na aba <b>Actions</b> do repositório no GitHub: ✓ verde é teste aprovado. Ficou vermelho? Corrija, faça outro commit e outro push. Só respeite o <b>prazo</b>: entrega atrasada não conta.</li>
+</ol>
+
+<section class="box nota" id="entenda">
+  <h3>Entenda o que você entrega</h3>
+  <p>O <span class="mono">./run.sh</span> mostrar <b>OK</b> não quer dizer que você aprendeu. Antes do push, pergunte-se: <b>eu conseguiria explicar cada linha que escrevi, e por que ela está ali?</b></p>
+  <ul>
+    <li>Não copie código de colegas, de repositórios de outros semestres nem respostas geradas por IA. Além de contar como plágio, você chega na prova sem saber fazer.</li>
+    <li>Se uma explicação (de um colega, de um vídeo, de uma IA ou deste site) ajudou, feche-a e escreva a sua versão sem olhar. Se não conseguir, ainda não entendeu: volte à teoria.</li>
+    <li>O professor pode pedir que você <b>explique o seu código</b>, mude um detalhe na hora ou refaça uma parte. Quem entendeu faz isso em minutos.</li>
+    <li>Travou? Use a monitoria, o fórum da disciplina e as aulas. Perguntar é permitido; copiar não.</li>
+  </ul>
+</section>
+
+<h2 id="placa">7. E os labs da placa (Quartus)?</h2>
+<p>A síntese para a FPGA é feita pelo Quartus, que roda <b>no Windows</b>, não no WSL. No repositório de AOC, dentro da pasta de cada lab, o comando é <span class="mono">..\make_wannabe.bat</span> no Windows (ou <span class="mono">make -f ../Makefile</span> no Linux). Antes de gastar tempo de síntese, dá para ver o circuito funcionando no navegador com o <a href="https://joao-terra-png.github.io/simulador-de0-cv/">Simulador DE0-CV</a>: LEDs, displays, chaves, VGA e o RISC-V por dentro.</p>
+
+<h2 id="problemas">8. Deu problema? Os mais comuns</h2>
+<div class="wide" style="overflow-x:auto">
+<table>
+  <thead><tr><th>o que aparece</th><th>o que fazer</th></tr></thead>
+  <tbody>
+    <tr><td><span class="mono">wsl</span> não é reconhecido</td><td>Atualize o Windows (Windows Update). Ou instale o “Subsistema do Windows para Linux” pela Microsoft Store.</td></tr>
+    <tr><td>Erro <span class="mono">0x80370102</span> ou “a máquina virtual não pôde ser iniciada”</td><td>A virtualização está desligada na BIOS/UEFI. Ative <b>Intel VT-x</b> ou <b>AMD-V/SVM</b> (o nome muda conforme o fabricante) e reinicie.</td></tr>
+    <tr><td>Digito a senha e nada aparece</td><td>É normal no Linux. Digite e aperte Enter.</td></tr>
+    <tr><td>Esqueci a senha do Linux</td><td><span class="where win">PowerShell</span> <span class="mono">wsl -u root</span> e, lá dentro, <span class="mono">passwd SEU-USUARIO</span>.</td></tr>
+    <tr><td><span class="mono">iverilog: command not found</span></td><td>Faltou instalar: rode o <span class="mono">./setup.sh</span> da tarefa ou a seção 3.</td></tr>
+    <tr><td><span class="mono">./run.sh: Permission denied</span></td><td>Quase sempre o repositório foi clonado em <span class="mono">/mnt/c/…</span>. Clone de novo dentro de <span class="mono">~/labs</span>.</td></tr>
+    <tr><td><span class="mono">/bin/bash^M: bad interpreter</span></td><td>O arquivo foi salvo com fim de linha do Windows (CRLF). Use <span class="mono">git config --global core.autocrlf input</span> e clone de novo dentro do Linux. No VS Code, o canto inferior direito deve mostrar <b>LF</b>.</td></tr>
+    <tr><td><span class="mono">git push</span> pede usuário/senha ou dá 403</td><td>Faça o login da seção 5 (<span class="mono">gh auth login</span>). Confira também se você está no repositório <b>seu</b> (<span class="mono">git remote -v</span>).</td></tr>
+    <tr><td>Não acho o arquivo que salvei</td><td>No terminal, <span class="mono">pwd</span> mostra onde você está; <span class="mono">explorer.exe .</span> abre a pasta no Windows. Use o conversor da seção 2.</td></tr>
+    <tr><td>O WSL travou / ficou estranho</td><td><span class="where win">PowerShell</span> <span class="mono">wsl --shutdown</span> e abra o Ubuntu de novo.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Não trabalhe em <span class="mono">/mnt/c</span>.</b> Lento, com permissões e fins de linha estranhos. Os labs ficam em <span class="mono">~/labs</span>.</li>
+    <li><b>Não edite <span class="mono">.github</span> nem <span class="mono">tests</span>.</b> A correção automática percebe e a atividade pode ser anulada.</li>
+    <li><b>Commit não é entrega:</b> sem <span class="mono">git push</span>, nada chega ao GitHub.</li>
+    <li><b><span class="mono">git add .</span> sem olhar</b> pode mandar lixo (arquivos <span class="mono">a.out</span>, <span class="mono">.vcd</span> enormes). Use <span class="mono">git status</span> antes e adicione só o que você editou.</li>
+    <li><b><span class="mono">wsl --unregister Ubuntu</span> apaga tudo</b> o que está no Linux, sem lixeira. O que importa precisa estar no GitHub (push!).</li>
+    <li><b>Teste passando não é entendimento.</b> Entregue só o que você sabe explicar: o professor pode pedir.</li>
+    <li><b>Senha do Linux ≠ senha do GitHub.</b> O <span class="mono">sudo</span> pede a do Linux; o GitHub usa o login do <span class="mono">gh auth login</span>.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="checklist">Checklist: pronto para o primeiro lab</h2>
+  <ul class="check">
+    <li><span class="mono">wsl -l -v</span> mostra o Ubuntu na versão 2</li>
+    <li>O terminal do Ubuntu abre em <span class="mono">~</span> e você sabe ir para <span class="mono">~/labs</span></li>
+    <li><span class="mono">iverilog -V</span> e <span class="mono">riscv64-unknown-elf-as --version</span> respondem</li>
+    <li><span class="mono">code .</span> abre o VS Code com <b>WSL: Ubuntu</b> no canto</li>
+    <li><span class="mono">gh auth status</span> diz que você está logado</li>
+    <li>Você clonou a atividade em <span class="mono">~/labs</span>, rodou <span class="mono">./run.sh</span> e fez um <span class="mono">git push</span></li>
+  </ul>
+</section>
+
+<p class="small muted">Baseado nas instruções públicas dos repositórios <a href="https://github.com/menotti/aoc/tree/main/labs">menotti/aoc</a> e <a href="https://github.com/menotti/ld">menotti/ld</a> e nos modelos de atividade da <a href="https://github.com/DC-UFSCar">DC-UFSCar</a>. Veja também o <a href="https://www.vlab.dc.ufscar.br/tutoriais/Sim/#wsl">tutorial de simulação do vLab/DC</a>. Créditos completos em <a href="index.html">Repositórios, ferramentas e créditos</a>.</p>
+
+</main>
+</div>
+</body>
+</html>

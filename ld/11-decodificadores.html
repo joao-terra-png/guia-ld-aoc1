@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decodificadores e codificadores — Lógica Digital</title>
+<meta name="description" content="Decodificadores com enable, árvores de decodificadores, funções com decodificador e OR, demultiplexador, codificadores e codificador de prioridade, com simuladores.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/boolmin.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/sims/mux-sim.js"></script>
+<script defer src="../js/quiz/ld-comb.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-11">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 11</p>
+<h1>Decodificadores e codificadores <span class="en">decoders and encoders</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Um número binário de n bits escolhe uma entre 2<sup>n</sup> coisas: uma posição de memória, um registrador, um periférico. O <dfn class="term">decodificador <span class="en">decoder</span></dfn> transforma esse número em “um fio aceso por opção”. O <dfn class="term">codificador <span class="en">encoder</span></dfn> faz o caminho inverso: de qual fio está aceso, descobre o número. No processador, é o decodificador que liga o registrador certo do banco de registradores na escrita.</p>
+</section>
+
+<h2 id="decoder">1. Decodificador n-para-2<sup>n</sup></h2>
+<p>Com entradas w<sub>1</sub>w<sub>0</sub> e saídas y<sub>0</sub>…y<sub>3</sub>, a saída y<sub>i</sub> vale 1 exatamente quando a entrada vale i. Cada saída é <b>um mintermo</b> das entradas:</p>
+<p class="mono" style="text-align:center">y<sub>0</sub> = w<sub>1</sub>'w<sub>0</sub>' &nbsp; y<sub>1</sub> = w<sub>1</sub>'w<sub>0</sub> &nbsp; y<sub>2</sub> = w<sub>1</sub>w<sub>0</sub>' &nbsp; y<sub>3</sub> = w<sub>1</sub>w<sub>0</sub></p>
+<p>Quase sempre há também uma entrada de <dfn class="term">habilitação <span class="en">enable, En</span></dfn>: com En = 0, todas as saídas ficam em 0, não importa a entrada. Basta acrescentar En a cada AND. Essa saída do tipo “exatamente uma em 1” se chama <dfn class="term">one-hot</dfn>.</p>
+<decoder-sim kind="dec" bits="2"></decoder-sim>
+<decoder-sim kind="dec" bits="3"></decoder-sim>
+
+<h2 id="arvore">2. Decodificadores maiores: o enable trabalha</h2>
+<p>Para um decodificador 3-para-8 a partir de dois 2-para-4: as entradas w<sub>1</sub>w<sub>0</sub> vão para os dois; o bit mais alto w<sub>2</sub> escolhe <b>qual deles</b> está habilitado — w<sub>2</sub>' no enable do primeiro (saídas y<sub>0</sub>–y<sub>3</sub>) e w<sub>2</sub> no do segundo (y<sub>4</sub>–y<sub>7</sub>). Se o conjunto todo tem um enable En, use <span class="mono">En·w<sub>2</sub>'</span> e <span class="mono">En·w<sub>2</sub></span>.</p>
+<p>Para 4-para-16, faça uma árvore de dois níveis: um 2-para-4 decodifica os dois bits altos e suas quatro saídas habilitam quatro 2-para-4, que recebem os dois bits baixos. São 5 decodificadores.</p>
+
+<h2 id="funcoes">3. Qualquer função: decodificador + OR</h2>
+<p>Como cada saída é um mintermo, um OR das saídas certas dá a soma de mintermos da função. Para <span class="mono">f(w<sub>2</sub>, w<sub>1</sub>, w<sub>0</sub>) = Σm(1, 2, 7)</span>: um decodificador 3-para-8 e um OR de <span class="mono">y<sub>1</sub>, y<sub>2</sub>, y<sub>7</sub></span>. E o mesmo decodificador serve para <b>várias funções</b> ao mesmo tempo, cada uma com seu OR — útil quando há muitas saídas sobre as mesmas entradas (como o display de 7 segmentos da próxima lição).</p>
+
+<h2 id="demux">4. Demultiplexador</h2>
+<p>O <dfn class="term">demultiplexador <span class="en">demultiplexer, demux</span></dfn> faz o contrário do mux: uma entrada de dados, várias saídas, e a seleção diz para qual saída o dado vai. Olhe de novo para o decodificador com enable: se o <b>enable</b> for o dado e as entradas w forem a seleção, a saída escolhida copia o dado e as outras ficam em 0. <b>Decodificador com enable e demux são o mesmo circuito</b>, lido de dois jeitos.</p>
+
+<h2 id="encoder">5. Codificador binário</h2>
+<p>O codificador 2<sup>n</sup>-para-n supõe que <b>exatamente uma</b> entrada está em 1 e devolve o índice dela. Para 4-para-2: y<sub>1</sub> = 1 quando a ativa é w<sub>2</sub> ou w<sub>3</sub>; y<sub>0</sub> = 1 quando é w<sub>1</sub> ou w<sub>3</sub>. São só dois ORs:</p>
+<p class="mono" style="text-align:center">y<sub>1</sub> = w<sub>2</sub> + w<sub>3</sub> &nbsp;&nbsp; y<sub>0</sub> = w<sub>1</sub> + w<sub>3</sub></p>
+<decoder-sim kind="enc"></decoder-sim>
+<p>Experimente ligar duas entradas: a saída vira lixo (w<sub>1</sub> e w<sub>2</sub> juntas dão 11, como se fosse w<sub>3</sub>). O circuito não foi feito para isso.</p>
+
+<h2 id="prioridade">6. Codificador de prioridade</h2>
+<p>Na vida real, várias entradas podem estar ativas ao mesmo tempo (vários periféricos pedindo atenção). O <dfn class="term">codificador de prioridade <span class="en">priority encoder</span></dfn> devolve o índice da entrada ativa <b>de maior prioridade</b> — aqui, a de maior índice — e ignora as outras. Ganha também uma saída <b>z</b> que diz se há alguma entrada ativa (sem ela, “nenhuma ativa” e “w<sub>0</sub> ativa” dariam a mesma saída 00).</p>
+<decoder-sim kind="prio"></decoder-sim>
+<p>Na tabela-verdade desse circuito, use <b>x</b> (“tanto faz”) nas entradas de prioridade menor que a ativa: a linha <span class="mono">1xxx</span> resume oito linhas, todas com saída 11. A tabela inteira cabe em cinco linhas.</p>
+<div class="box nota"><h3>Pense antes de escrever o Verilog</h3><p>Na <a href="07-verilog.html#prioridade">lição 7</a> vimos que uma estrutura do Verilog cria prioridade <b>mesmo quando você não quer</b>. Qual é ela? Aqui, a prioridade é justamente o que você quer. Em que ordem as condições devem ser testadas? E o que acontece com y quando nenhuma entrada está ativa — o que garante que não nasça um latch? Responder a essas perguntas é o exercício; o código sai sozinho.</p></div>
+
+<h2 id="verilog">7. Decodificador em Verilog</h2>
+<p>Um decodificador 2-para-4 com enable, em dois estilos. No primeiro, o deslocamento põe um único 1 na posição W; no segundo, a tabela aparece explicitamente:</p>
+<div class="wide" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.8rem">
+<pre><code>module dec2to4 (input [1:0] W, input En,
+                output [3:0] Y);
+  assign Y = En ? (4'b0001 &lt;&lt; W) : 4'b0000;
+endmodule</code></pre>
+<pre><code>always @(*) begin
+  Y = 4'b0000;            // valor padrão
+  if (En)
+    case (W)
+      2'd0: Y = 4'b0001;
+      2'd1: Y = 4'b0010;
+      2'd2: Y = 4'b0100;
+      2'd3: Y = 4'b1000;
+    endcase
+end</code></pre>
+</div>
+<p>No segundo, o valor padrão no começo garante que Y sempre recebe algo (sem latch), mesmo com En = 0.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Um painel tem 3 botões de andar (w<sub>2</sub>w<sub>1</sub>w<sub>0</sub> codificam o número do andar, de 0 a 7). Use <b>um</b> decodificador 3-para-8 para gerar duas saídas: <b>par</b> (andar par) e <b>alto</b> (andar 5 ou mais).</p>
+  <ol class="steps">
+    <li><b>par:</b> andares 0, 2, 4, 6 → <span class="mono">par = y<sub>0</sub> + y<sub>2</sub> + y<sub>4</sub> + y<sub>6</sub></span>.</li>
+    <li><b>alto:</b> andares 5, 6, 7 → <span class="mono">alto = y<sub>5</sub> + y<sub>6</sub> + y<sub>7</sub></span>. O mesmo decodificador alimenta os dois ORs; y<sub>6</sub> vai para os dois.</li>
+    <li><b>Conferindo com álgebra:</b> par é simplesmente <span class="mono">w<sub>0</sub>'</span>, e alto é <span class="mono">w<sub>2</sub>w<sub>0</sub> + w<sub>2</sub>w<sub>1</sub></span>. Com portas soltas sairia mais barato — o decodificador vale a pena quando há <b>muitas</b> funções das mesmas entradas, ou quando ele já existe no circuito.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld11-dec,ld11-prio,ld11-tree" lesson="ld-11"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Enable em 0 apaga tudo.</b> Não é “saída y<sub>0</sub>”: nenhuma saída acende.</li>
+    <li><b>Codificador comum não aceita duas entradas.</b> Se isso pode acontecer, você precisa de prioridade.</li>
+    <li><b>Sem a saída z</b>, “nenhuma entrada” e “só w<sub>0</sub>” são indistinguíveis.</li>
+    <li><b>Na árvore, o bit mais alto vai para os enables</b>, e os bits baixos vão para todos os decodificadores do último nível.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

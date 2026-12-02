@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memória cache — AOC1</title>
+<meta name="description" content="Hierarquia de memória, localidade, cache diretamente mapeada, associativa por conjunto e totalmente associativa; tag, índice e offset; LRU e FIFO; write-through e write-back; tempo médio de acesso e CPI com cache, com simulador.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/aoc.js"></script>
+<script defer src="../js/sims/mem-sim.js"></script>
+<script defer src="../js/quiz/aoc.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-11">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 11</p>
+<h1>Memória cache <span class="en">cache memory</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>O processador faz um acesso à memória em quase toda instrução, mas a memória principal (DRAM) leva dezenas a centenas de ciclos para responder. Memória rápida (SRAM) existe, só que é cara e pequena. A <dfn class="term">cache <span class="en">cache</span></dfn> é uma memória pequena e rápida, perto do processador, que guarda <b>cópias</b> dos dados usados recentemente. Se o dado está lá (<dfn class="term">acerto <span class="en">hit</span></dfn>), o acesso é rápido; se não (<dfn class="term">falta <span class="en">miss</span></dfn>), busca na memória e guarda uma cópia. Funciona porque programas são previsíveis.</p>
+</section>
+
+<h2 id="localidade">1. Hierarquia e localidade</h2>
+<p>A memória é organizada em níveis: registradores → cache L1 → L2 → L3 → DRAM → disco/SSD. Cada nível é maior, mais lento e mais barato por byte que o anterior. O objetivo é parecer tão grande quanto o último e tão rápido quanto o primeiro. Isso dá certo por causa da <b>localidade</b>:</p>
+<ul>
+  <li><dfn class="term">temporal <span class="en">temporal locality</span></dfn>: o que foi usado agora tende a ser usado de novo logo (variáveis de um laço, o próprio código do laço);</li>
+  <li><dfn class="term">espacial <span class="en">spatial locality</span></dfn>: o que está perto do que foi usado tende a ser usado logo (elementos seguintes de um vetor, a próxima instrução).</li>
+</ul>
+<p>Por causa da localidade espacial, a cache não traz um byte: traz um <dfn class="term">bloco <span class="en">block, line</span></dfn> inteiro de bytes vizinhos.</p>
+
+<h2 id="direta">2. Cache diretamente mapeada</h2>
+<p>Cada bloco da memória só pode ficar em <b>um</b> lugar da cache: <span class="mono">índice = (número do bloco) mod (número de blocos da cache)</span>. Vários blocos disputam o mesmo lugar, então cada linha guarda também uma <dfn class="term">tag <span class="en">tag</span></dfn> (o resto do endereço, para saber <b>qual</b> bloco está lá) e um <b>bit de validade</b> (para saber se tem algo lá).</p>
+<p>Com tamanhos que são potências de 2, as contas viram simplesmente cortar o endereço em três pedaços:</p>
+<table>
+  <thead><tr><th>tag</th><th>índice</th><th>offset</th></tr></thead>
+  <tbody class="mono"><tr><td>o resto dos bits</td><td>log₂(nº de conjuntos)</td><td>log₂(bytes por bloco)</td></tr></tbody>
+</table>
+<p>Acesso: usa o índice para escolher a linha; se ela é válida <b>e</b> a tag é igual, é hit, e o offset escolhe o byte dentro do bloco. Senão é miss: traz o bloco da memória, substitui o que estava na linha e atualiza a tag.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: uma sequência de acessos</h2>
+  <p>Cache direta com 4 blocos de 4 bytes, endereços de 8 bits. Acessos (em hexa): 24, 27, 18, 2C, 64, 25, 1B.</p>
+  <ol class="steps">
+    <li><b>Divisão do endereço:</b> offset = log₂ 4 = 2 bits; índice = log₂ 4 = 2 bits; tag = 8 − 2 − 2 = 4 bits.</li>
+    <li><b>0x24</b> = 0010 01 00 → tag 2, índice 1. Linha 1 vazia: <b>miss</b>, traz o bloco 0x24–0x27.</li>
+    <li><b>0x27</b> = 0010 01 11 → tag 2, índice 1. Mesmo bloco: <b>hit</b> (localidade espacial).</li>
+    <li><b>0x18</b> = 0001 10 00 → tag 1, índice 2: <b>miss</b>. <b>0x2C</b> = 0010 11 00 → tag 2, índice 3: <b>miss</b>.</li>
+    <li><b>0x64</b> = 0110 01 00 → tag 6, índice 1. A linha 1 tem tag 2: <b>miss</b>, e o bloco 0x24 é <b>expulso</b>.</li>
+    <li><b>0x25</b> = 0010 01 01 → tag 2, índice 1. A linha tem tag 6 agora: <b>miss</b> de novo, expulsando o 0x64. Isso é um <b>conflito</b>: a linha 0 continua vazia, mas esse bloco só pode ficar na linha 1.</li>
+    <li><b>0x1B</b> = 0001 10 11 → tag 1, índice 2: <b>hit</b>.</li>
+    <li><b>Total:</b> 2 hits em 7 acessos; taxa de falta = 5/7 ≈ 71 %. Reproduza no simulador abaixo.</li>
+  </ol>
+</section>
+
+<cache-sim><script type="application/json">{"title":"Cache do exemplo resolvido","blocks":4,"ways":1,"blockSize":4,"addrBits":8,"seq":"0x24 0x27 0x18 0x2C 0x64 0x25 0x1B"}</script></cache-sim>
+
+<h2 id="associativa">3. Associatividade</h2>
+<p>Na cache direta, dois blocos com o mesmo índice se expulsam mesmo que o resto da cache esteja vazio. A solução é deixar cada bloco escolher entre <b>vários</b> lugares:</p>
+<ul>
+  <li><dfn class="term">associativa por conjunto <span class="en">set-associative</span></dfn> de N vias: as linhas são agrupadas em conjuntos de N; o índice escolhe o conjunto, e o bloco pode ficar em qualquer uma das N vias. A busca compara as N tags <b>em paralelo</b>.</li>
+  <li><dfn class="term">totalmente associativa <span class="en">fully associative</span></dfn>: um conjunto só, o bloco pode ficar em qualquer linha. Não há índice: o endereço é só tag + offset.</li>
+</ul>
+<p>A direta é o caso de 1 via. Para o mesmo tamanho total, dobrar a associatividade divide o número de conjuntos por 2: o índice perde 1 bit, e a tag ganha 1. Mais vias = menos conflitos, mas mais comparadores e um mux maior, ou seja, hit um pouco mais lento e hardware mais caro.</p>
+<p>No simulador abaixo, todos os endereços caem no conjunto 3 de uma cache direta de 8 blocos. Rode com 1 via, depois troque a associatividade para 2 vias e para totalmente associativa e compare os acertos (0, 1 e 4).</p>
+<cache-sim><script type="application/json">{"title":"Conflitos: troque a associatividade","blocks":8,"ways":1,"blockSize":1,"addrBits":8,"seq":"3 11 3 19 11 3 27 11"}</script></cache-sim>
+
+<h3 id="substituicao">Quem sai?</h3>
+<p>Na direta não há escolha. Com vias, quando o conjunto está cheio, a política de substituição decide: <b>LRU</b> (<span class="en">least recently used</span>) expulsa o que está há mais tempo sem uso; <b>FIFO</b> expulsa o que entrou primeiro, mesmo que tenha sido usado agora. LRU costuma acertar mais, mas é mais caro de manter com muitas vias; também existe a substituição aleatória.</p>
+
+<h2 id="escrita">4. Escrita</h2>
+<table>
+  <thead><tr><th></th><th>write-through</th><th>write-back</th></tr></thead>
+  <tbody>
+    <tr><td>no hit de escrita</td><td>escreve na cache <b>e</b> na memória</td><td>escreve só na cache e marca o bloco como <b>sujo</b> (<span class="en">dirty</span>)</td></tr>
+    <tr><td>quando o bloco sai</td><td>nada a fazer: a memória já está certa</td><td>se estiver sujo, escreve o bloco inteiro de volta</td></tr>
+    <tr><td>custo</td><td>toda escrita vai à memória; um <span class="en">write buffer</span> esconde parte da espera</td><td>menos tráfego; mais complexo</td></tr>
+  </tbody>
+</table>
+<p>E no miss de escrita? Com <b>write-allocate</b>, o bloco é trazido para a cache e escrito lá (par natural do write-back). Com <b>no-write-allocate</b>, escreve direto na memória sem trazer o bloco (par comum do write-through). No primeiro simulador, ponha <span class="mono">W</span> na frente de um endereço para fazer uma escrita e troque a política.</p>
+
+<h2 id="tamanho">5. Quanto hardware uma cache gasta</h2>
+<p>Cada linha guarda: o bloco de dados, a tag, o bit de validade e, no write-back, o bit de sujo. Exemplo: 8 KiB de dados, blocos de 32 bytes, endereços de 32 bits, direta.</p>
+<ul>
+  <li>blocos = 8 192 / 32 = 256 → índice de 8 bits; offset = log₂ 32 = 5 bits; tag = 32 − 8 − 5 = 19 bits;</li>
+  <li>cada linha: 256 bits de dados + 19 de tag + 1 de validade = 276 bits;</li>
+  <li>total: 256 × 276 = 70 656 bits = 8 832 bytes, cerca de 8 % a mais que só os dados.</li>
+</ul>
+
+<h2 id="desempenho">6. Desempenho</h2>
+<p>O <dfn class="term">tempo médio de acesso <span class="en">AMAT, average memory access time</span></dfn> é</p>
+<p class="mono">AMAT = tempo de hit + taxa de falta × penalidade de falta</p>
+<p>Com hit em 1 ciclo, 5 % de faltas e penalidade de 80 ciclos: AMAT = 1 + 0,05 × 80 = 5 ciclos. A cache de 1 ciclo, na média, custa 5.</p>
+<p>No CPI, as faltas somam ciclos de espera (<span class="en">stall cycles</span>). Toda instrução é buscada (cache de instruções), e só loads e stores acessam dados:</p>
+<p class="mono">CPI real = CPI base + taxa de falta I × penalidade + (fração de lw/sw) × taxa de falta D × penalidade</p>
+<p>Exemplo: CPI base 1,5; 3 % de faltas na cache de instruções; 5 % na de dados; 30 % das instruções são loads/stores; penalidade 80. Instruções: 0,03 × 80 = 2,4. Dados: 0,30 × 0,05 × 80 = 1,2. CPI real = 1,5 + 2,4 + 1,2 = <b>5,1</b>. Uma cache perfeita deixaria o processador 5,1 / 1,5 = 3,4 vezes mais rápido. Repare que o processador fica mais rápido, mas a memória não: quanto menor o CPI base, maior a fração do tempo gasta esperando a memória.</p>
+<p>Por isso há vários níveis: a L1 é pequena para ser rápida; a L2, maior, atende as faltas da L1 com uma penalidade bem menor que a da DRAM.</p>
+
+<h3 id="tipos">Por que acontece uma falta</h3>
+<ul>
+  <li><b>compulsória</b> (<span class="en">cold start</span>): primeiro acesso ao bloco; não tem como evitar, só com blocos maiores;</li>
+  <li><b>de capacidade</b>: o programa usa mais blocos do que cabem na cache;</li>
+  <li><b>de conflito</b>: havia espaço, mas não no conjunto certo; some com mais associatividade.</li>
+</ul>
+<p>Blocos maiores aproveitam mais a localidade espacial, mas, numa cache de tamanho fixo, significam menos blocos e uma penalidade maior (há mais bytes para trazer). A partir de certo ponto a taxa de falta volta a subir.</p>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc11-split,aoc11-seq,aoc11-cpi,aoc11-cache" lesson="aoc-11"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Endereço de byte ou de palavra?</b> Leia o enunciado. Se o bloco tem 4 palavras de 4 bytes, o offset tem 4 bits (2 da palavra + 2 do byte).</li>
+    <li><b>O índice conta conjuntos, não linhas.</b> Com 8 linhas em 2 vias são 4 conjuntos: índice de 2 bits.</li>
+    <li><b>Hit exige válido E tag igual.</b> Uma linha vazia com tag 0 não dá hit no endereço 0.</li>
+    <li><b>Na conta do CPI</b>, a falta de dados é multiplicada pela fração de loads/stores; a de instruções, não.</li>
+    <li><b>Write-back só escreve na memória ao expulsar um bloco sujo</b>, e escreve o bloco inteiro.</li>
+    <li><b>LRU muda a cada acesso</b>, inclusive nos hits. FIFO só muda quando um bloco entra.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

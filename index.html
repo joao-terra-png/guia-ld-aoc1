@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia interativo — Lógica Digital e AOC1</title>
+<meta name="description" content="Guia de estudo interativo de Lógica Digital e Arquitetura e Organização de Computadores 1, com simuladores no meio do texto.">
+<meta name="theme-color" content="#0e7a72">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/base.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="js/core/catalog.js"></script>
+<script defer src="js/core/site.js"></script>
+</head>
+<body data-page="home">
+<main class="layout" style="display:block">
+  <section class="hero">
+    <p class="kicker">Ciência da Computação · UFSCar</p>
+    <h1>Lógica Digital e AOC1, para mexer</h1>
+    <p class="lede">Cada assunto tem uma explicação curta e um simulador no meio do texto: ligue entradas, agrupe mapas de Karnaugh, avance o processador ciclo a ciclo. Depois vêm um exemplo resolvido, exercícios com correção na hora e os erros clássicos de prova.</p>
+  </section>
+  <div class="cards">
+    <article class="card ld" data-progress="ld">
+      <h2><a href="ld/index.html">Lógica Digital</a></h2>
+      <p class="muted">De bits e portas lógicas até máquinas de estados: álgebra booleana, Karnaugh, aritmética binária, flip-flops, contadores, análise de tempo e FSM.</p>
+      <div class="bar"><span></span></div><p class="small muted ptext"></p>
+      <p><a class="btn primary" href="ld/01-bits.html" data-start>Começar: Hardware digital e bits</a> <a class="btn" href="ld/index.html">Todas as lições</a></p>
+    </article>
+    <article class="card aoc" data-progress="aoc">
+      <h2><a href="aoc/index.html">AOC1</a></h2>
+      <p class="muted">Da ISA RISC-V à hierarquia de memória: codificação de instruções, ULA, monociclo, multiciclo, pipeline, ponto flutuante, cache e memória virtual.</p>
+      <div class="bar"><span></span></div><p class="small muted ptext"></p>
+      <p><a class="btn primary" href="aoc/01-isa.html" data-start style="--accent:var(--aoc)">Começar: ISA e modelos de computador</a> <a class="btn" href="aoc/index.html">Todas as lições</a></p>
+    </article>
+    <article class="card guias">
+      <h2><a href="guias/index.html">Guias e ferramentas</a></h2>
+      <p class="muted">Prepare o computador para os labs: WSL passo a passo, iverilog, RISC-V, VS Code e entrega das simulações pelo GitHub. E os links para os repositórios das disciplinas e para o <a href="https://joao-terra-png.github.io/simulador-de0-cv/">Simulador DE0-CV</a>.</p>
+      <p><a class="btn primary" href="guias/wsl.html" style="--accent:var(--info)">WSL passo a passo</a> <a class="btn" href="guias/index.html">Repositórios e créditos</a></p>
+    </article>
+  </div>
+  <section style="max-width:46rem">
+    <h2>Como estudar aqui</h2>
+    <ol>
+      <li><b>Ideia central</b>: para que serve o assunto.</li>
+      <li><b>Explicação curta com desenhos</b>, com os termos em português e em inglês.</li>
+      <li><b>Simulador</b>: mexa antes de decorar. Tudo funciona com teclado (setas, espaço e Enter).</li>
+      <li><b>Exemplo resolvido</b>, um passo por clique. Tente adivinhar o próximo passo antes de abrir.</li>
+      <li><b>Teste-se</b>: exercícios gerados na hora, com correção imediata.</li>
+      <li><b>Cuidado</b>: os erros que mais aparecem em prova.</li>
+    </ol>
+    <div class="box nota" id="aprenda">
+      <h3>Aprenda, não copie</h3>
+      <p>Este site serve para <b>entender</b>, não para entregar pronto. Nas atividades avaliadas, não pegue código de colega, de repositório antigo ou de IA. Se usar alguma ajuda, só entregue depois de saber explicar cada linha: o professor pode pedir que você mostre e explique o seu código, e na prova não tem simulador nem internet. Por isso as lições trazem perguntas para guiar o raciocínio no lugar das respostas das atividades.</p>
+    </div>
+    <p class="small muted">O progresso (lições vistas, estudadas e acertos) fica salvo só neste navegador. Atalho: <kbd>/</kbd> abre a busca. <button class="btn small" id="reset-progress" type="button">Apagar progresso</button></p>
+  </section>
+</main>
+<footer class="site">Feito com inteligência artificial (Claude, da Anthropic), em conversa com um estudante. Conteúdo original escrito a partir dos resumos das disciplinas; material oficial nos repositórios do Prof. Ricardo Menotti (<a href="guias/index.html#creditos">créditos e links</a>). Funciona offline depois da primeira visita.</footer>
+</body>
+</html>

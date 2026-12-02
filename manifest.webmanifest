@@ -1,0 +1,14 @@
+{
+  "name": "Guia interativo — Lógica Digital e AOC1",
+  "short_name": "LD·AOC",
+  "description": "Lições interativas de Lógica Digital e Arquitetura e Organização de Computadores 1, com simuladores.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f5ef",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

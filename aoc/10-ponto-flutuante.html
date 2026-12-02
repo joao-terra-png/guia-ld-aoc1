@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ponto flutuante — AOC1</title>
+<meta name="description" content="IEEE 754: sinal, expoente com bias e fração; precisão simples e dupla; zero, desnormalizados, infinito e NaN; arredondamento; soma em ponto flutuante passo a passo e a extensão F do RISC-V.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/aoc.js"></script>
+<script defer src="../js/sims/arith-sim.js"></script>
+<script defer src="../js/quiz/aoc.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-10">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 10</p>
+<h1>Ponto flutuante <span class="en">floating point, IEEE 754</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Com 32 bits em complemento de 2 você guarda inteiros até uns 2 bilhões. E 0,1? E 6 × 10²³? A saída é a <b>notação científica em binário</b>: guardar um sinal, alguns dígitos significativos e um expoente. Você ganha alcance enorme, mas paga em <b>precisão</b>: a maioria dos números reais não cabe exata, e o resultado é arredondado. Entender isso explica por que <span class="mono">0.1 + 0.2 != 0.3</span> em quase toda linguagem.</p>
+</section>
+
+<h2 id="notacao">1. Notação científica em binário</h2>
+<p>Em decimal, 6 250 = 6,25 × 10³. Em binário é igual, com base 2: o número é escrito como <span class="mono">±1,xxxx × 2^e</span>. Ele está <dfn class="term">normalizado <span class="en">normalized</span></dfn> quando há exatamente um dígito não nulo antes da vírgula. Em binário esse dígito <b>só pode ser 1</b>, e por isso nem precisa ser guardado: é o <dfn class="term">bit implícito <span class="en">hidden bit</span></dfn>.</p>
+<p>Exemplo: 9,375 = 8 + 1 + 0,25 + 0,125 = 1001,011₂ = <span class="mono">1,001011 × 2³</span>.</p>
+
+<h2 id="campos">2. Os três campos do IEEE 754</h2>
+<table>
+  <thead><tr><th></th><th>sinal S</th><th>expoente E</th><th>fração F</th><th>bias</th></tr></thead>
+  <tbody class="mono">
+    <tr><td>simples (float, 32 bits)</td><td>1</td><td>8</td><td>23</td><td>127</td></tr>
+    <tr><td>dupla (double, 64 bits)</td><td>1</td><td>11</td><td>52</td><td>1023</td></tr>
+  </tbody>
+</table>
+<p class="mono">valor = (−1)<sup>S</sup> × 1,F × 2<sup>E − bias</sup></p>
+<ul>
+  <li><b>S</b>: 0 positivo, 1 negativo. O resto do número não muda com o sinal (é <b>sinal e magnitude</b>, não C2).</li>
+  <li><b>E</b> é o expoente somado ao <dfn class="term">bias <span class="en">bias, excess</span></dfn>. Assim E é sempre um número sem sinal, e comparar dois floats positivos é comparar seus bits como inteiros.</li>
+  <li><b>F</b> são os bits depois da vírgula; o “1,” fica implícito.</li>
+</ul>
+<p>Ordem de grandeza: float vai até ≈ 3,4 × 10³⁸ com uns 7 dígitos decimais de precisão; double até ≈ 1,8 × 10³⁰⁸ com uns 16 dígitos.</p>
+
+<h2 id="especiais">3. Valores especiais</h2>
+<p>Os dois extremos do expoente são reservados:</p>
+<table>
+  <thead><tr><th>E</th><th>F</th><th>significa</th></tr></thead>
+  <tbody>
+    <tr><td>tudo 0</td><td>0</td><td><b>zero</b> (existe +0 e −0)</td></tr>
+    <tr><td>tudo 0</td><td>≠ 0</td><td><b>desnormalizado</b>: <span class="mono">0,F × 2^(1 − bias)</span>, sem o 1 implícito</td></tr>
+    <tr><td>1 … 11…10</td><td>qualquer</td><td>normalizado: <span class="mono">1,F × 2^(E − bias)</span></td></tr>
+    <tr><td>tudo 1</td><td>0</td><td><b>±infinito</b> (ex.: 1/0)</td></tr>
+    <tr><td>tudo 1</td><td>≠ 0</td><td><b>NaN</b>, “não é um número” (ex.: 0/0, √−1)</td></tr>
+  </tbody>
+</table>
+<p>Os <dfn class="term">desnormalizados <span class="en">denormals, subnormals</span></dfn> preenchem o buraco entre o zero e o menor normalizado: sem eles, o menor número positivo seria 1,0 × 2^(1 − bias) e tudo abaixo viraria 0 de repente. Note que o expoente deles é <b>1 − bias</b>, o mesmo do menor normalizado, e não 0 − bias.</p>
+
+<h2 id="mini">4. Um formato de brinquedo</h2>
+<p>Para ver tudo de uma vez, o simulador tem formatos minúsculos com as mesmas regras do IEEE 754. O de 6 bits tem 1 de sinal, 3 de expoente (bias 3) e 2 de fração: dá para listar <b>todos</b> os números que ele representa. Repare que eles não são igualmente espaçados: entre 1 e 2 o passo é 0,25; entre 8 e 14 (o maior) o passo é 2. A precisão é <b>relativa</b>, não absoluta.</p>
+<float-sim format="f6" value="5.5"></float-sim>
+
+<h2 id="arredondamento">5. Arredondamento</h2>
+<p>Quando o número tem mais bits do que cabem na fração, o padrão arredonda para o <b>representável mais próximo</b>; no empate exato, escolhe o que termina em 0 (“<span class="en">round to nearest, ties to even</span>”). No formato de 6 bits, 5,5 = 1,011 × 2² precisa de 3 bits de fração, mas só há 2. Ele fica exatamente entre 1,01 × 2² = 5 e 1,10 × 2² = 6; o empate vai para o par, <b>6</b>. Codifique 5,5 no simulador acima para ver.</p>
+<p>O hardware guarda alguns bits extras durante a conta (<span class="en">guard</span>, <span class="en">round</span> e <span class="en">sticky</span>) só para decidir esse arredondamento corretamente.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: −9,375 em precisão simples</h2>
+  <ol class="steps">
+    <li><b>Sinal:</b> negativo → S = 1.</li>
+    <li><b>Binário:</b> 9 = 1001; 0,375 = 0,25 + 0,125 = 0,011. Então 9,375 = 1001,011₂.</li>
+    <li><b>Normalizar:</b> anda a vírgula 3 casas para a esquerda → 1,001011 × 2³.</li>
+    <li><b>Expoente:</b> E = 3 + 127 = 130 = <span class="mono">10000010</span>.</li>
+    <li><b>Fração:</b> o que vem depois da vírgula, completado com zeros até 23 bits: <span class="mono">00101100000000000000000</span>.</li>
+    <li><b>Juntar:</b> <span class="mono">1 10000010 00101100000000000000000</span>. Em grupos de 4: 1100 0001 0001 0110 0000 … → <b>0xC1160000</b>.</li>
+    <li><b>Conferir de volta:</b> E = 130 → expoente 3; 1,001011₂ × 8 = 1001,011₂ = 9,375; S = 1 → −9,375 ✓. Digite −9.375 no simulador com o formato de 32 bits.</li>
+  </ol>
+</section>
+
+<h2 id="soma">6. Soma em ponto flutuante</h2>
+<ol>
+  <li><b>Igualar os expoentes:</b> o número de <b>menor</b> expoente tem o significando deslocado para a direita até ficar com o expoente do maior.</li>
+  <li><b>Somar os significandos</b> (ou subtrair, se os sinais forem diferentes).</li>
+  <li><b>Normalizar</b> o resultado, ajustando o expoente, e checar overflow ou underflow do expoente.</li>
+  <li><b>Arredondar</b> para o número de bits do formato. Se o arredondamento desnormalizar de novo (ex.: 1,111 vira 10,000), volta ao passo 3.</li>
+</ol>
+<p>A multiplicação é mais simples de descrever: <b>soma os expoentes</b> (tirando um bias, que foi somado duas vezes), <b>multiplica os significandos</b>, normaliza, arredonda e calcula o sinal com um XOR.</p>
+<fpadd-sim x="2.75" y="-0.625"></fpadd-sim>
+
+<section class="box exemplo">
+  <h2 id="exemplo-soma">Exemplo resolvido: 3,5 + 0,375 com 4 bits de significando</h2>
+  <p>“4 bits de significando” = o 1 implícito + 3 bits de fração.</p>
+  <ol class="steps">
+    <li><b>Notação científica:</b> 3,5 = 11,1₂ = 1,110 × 2¹; 0,375 = 0,011₂ = 1,100 × 2⁻².</li>
+    <li><b>Igualar:</b> o menor expoente (−2) sobe 3 para chegar a 1, então o significando anda 3 casas para a direita: 0,001100 × 2¹.</li>
+    <li><b>Somar:</b> 1,110000 + 0,001100 = 1,111100 × 2¹ (= 3,875, exato até aqui).</li>
+    <li><b>Normalizar:</b> já está na forma 1,…</li>
+    <li><b>Arredondar para 3 bits de fração:</b> 1,111|100 está exatamente no meio entre 1,111 e 10,000. Empate → o par, que é 10,000. Renormaliza: <b>1,000 × 2² = 4</b>.</li>
+    <li>A conta exata dava 3,875; o formato guardou 4. Com 5 bits de significando, o simulador acha o valor exato.</li>
+  </ol>
+</section>
+
+<h3 id="associatividade">A soma não é associativa</h3>
+<p>Como cada operação arredonda, a ordem importa. Em double: <span class="mono">(10²⁰ + (−10²⁰)) + 3,14 = 3,14</span>, mas <span class="mono">10²⁰ + ((−10²⁰) + 3,14) = 0</span>, porque 3,14 é pequeno demais para mudar 10²⁰ e some no arredondamento. É por isso que compiladores não reordenam contas de ponto flutuante à vontade, e que somar muitos números pequenos em ordem crescente dá um resultado melhor.</p>
+
+<h2 id="riscv">7. No RISC-V: extensões F e D</h2>
+<p>Ponto flutuante tem um <b>banco de registradores separado</b>, <span class="mono">f0</span>–<span class="mono">f31</span>, e instruções próprias: <span class="mono">flw</span>/<span class="mono">fsw</span> (load/store de float), <span class="mono">fadd.s</span>, <span class="mono">fsub.s</span>, <span class="mono">fmul.s</span>, <span class="mono">fdiv.s</span>, comparações como <span class="mono">flt.s</span> (que escrevem 0 ou 1 num registrador inteiro) e conversões <span class="mono">fcvt</span>. O sufixo <span class="mono">.s</span> é simples (extensão F) e <span class="mono">.d</span> é dupla (extensão D).</p>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc10-decode,aoc10-encode,aoc10-fp" lesson="aoc-10"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Some o bias</b> ao codificar e <b>subtraia</b> ao decodificar. Esquecer isso é o erro mais comum.</li>
+    <li><b>O 1 implícito não está nos bits</b>, mas entra na conta. Nos desnormalizados ele vira 0.</li>
+    <li><b>Desnormalizado usa expoente 1 − bias</b>, não −bias.</li>
+    <li><b>Sinal e magnitude:</b> −x tem os mesmos bits de x, só muda S. Não faça complemento de 2 na fração.</li>
+    <li><b>Na soma, quem anda é o de menor expoente</b>, para a direita. Andar com o maior perde os bits mais importantes.</li>
+    <li><b>Nunca compare floats com ==</b> depois de contas; compare a diferença com uma tolerância.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

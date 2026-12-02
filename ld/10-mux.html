@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiplexadores e Shannon — Lógica Digital</title>
+<meta name="description" content="Multiplexadores 2-1 e 4-1, árvores de mux, mux em Verilog e como implementar qualquer função com mux usando a expansão de Shannon, com simuladores.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/boolmin.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/sims/logic-sim.js"></script>
+<script defer src="../js/sims/mux-sim.js"></script>
+<script defer src="../js/quiz/ld-comb.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-10">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 10</p>
+<h1>Multiplexadores e Shannon <span class="en">multiplexers</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Um <dfn class="term">multiplexador <span class="en">multiplexer, mux</span></dfn> é uma chave seletora: várias entradas de dados, uma saída, e um número binário (a <b>seleção</b>) que diz qual entrada passa. Ele aparece em todo lugar onde algo precisa “escolher”: qual registrador vai para a ULA, qual endereço vai para a memória, qual valor volta para o PC. No <a href="../aoc/07-multiciclo.html">processador multiciclo</a>, os sinais de controle são, na maior parte, seleções de mux.</p>
+</section>
+
+<h2 id="mux21">1. O mux 2-para-1</h2>
+<p>Duas entradas de dados, w<sub>0</sub> e w<sub>1</sub>, e uma seleção s. Se s = 0, sai w<sub>0</sub>; se s = 1, sai w<sub>1</sub>:</p>
+<p class="mono" style="text-align:center">f = s'·w<sub>0</sub> + s·w<sub>1</sub></p>
+<p>Cada termo é um AND que “abre a porta” para uma entrada. Como s e s' nunca valem 1 juntos, só um termo pode passar. Veja que o mux 2-1 é a própria função da lição 3 (<span class="mono">x<sub>1</sub>x<sub>2</sub> + x<sub>2</sub>'x<sub>3</sub></span>): é um mux com seleção x<sub>2</sub>.</p>
+<mux-sim mode="mux" size="2"></mux-sim>
+
+<h2 id="mux41">2. O mux 4-para-1</h2>
+<p>Com dois bits de seleção s<sub>1</sub>s<sub>0</sub> escolhemos entre quatro entradas. O número binário s<sub>1</sub>s<sub>0</sub> é o <b>índice</b> da entrada que passa:</p>
+<p class="mono" style="text-align:center">f = s<sub>1</sub>'s<sub>0</sub>'w<sub>0</sub> + s<sub>1</sub>'s<sub>0</sub>w<sub>1</sub> + s<sub>1</sub>s<sub>0</sub>'w<sub>2</sub> + s<sub>1</sub>s<sub>0</sub>w<sub>3</sub></p>
+<p>Repare: cada termo é um <b>mintermo das seleções</b> multiplicado pela entrada correspondente. Um mux 2<sup>k</sup>-para-1 tem k bits de seleção.</p>
+<mux-sim mode="mux" size="4"></mux-sim>
+
+<h2 id="arvore">3. Muxes maiores a partir de menores</h2>
+<p>Um mux 4-1 pode ser feito com três mux 2-1 em duas camadas: a primeira camada, controlada por s<sub>0</sub>, escolhe entre w<sub>0</sub>/w<sub>1</sub> e entre w<sub>2</sub>/w<sub>3</sub>; a segunda, controlada por s<sub>1</sub>, escolhe entre os dois vencedores.</p>
+<figure>
+<svg viewBox="0 0 420 190" role="img" aria-label="Árvore de muxes: dois mux 2-1 na primeira camada, controlados por s0, recebem w0 e w1, w2 e w3. As saídas vão para um terceiro mux 2-1, controlado por s1, que gera f.">
+  <style>.w{fill:none;stroke:var(--ink);stroke-width:1.8}.m{fill:var(--surface);stroke:var(--ink);stroke-width:1.8}.t{font:13px var(--mono);fill:var(--ink)}.s{font:12px var(--mono);fill:var(--accent);font-weight:700}</style>
+  <text class="t" x="10" y="34">w0</text><text class="t" x="10" y="64">w1</text><text class="t" x="10" y="124">w2</text><text class="t" x="10" y="154">w3</text>
+  <path class="w" d="M35 30 H110 M35 60 H110 M35 120 H110 M35 150 H110"/>
+  <path class="m" d="M110 15 L150 30 L150 60 L110 75 Z"/><path class="m" d="M110 105 L150 120 L150 150 L110 165 Z"/>
+  <text class="t" x="117" y="35">0</text><text class="t" x="117" y="65">1</text><text class="t" x="117" y="125">0</text><text class="t" x="117" y="155">1</text>
+  <path class="w" d="M130 72 V112 M75 90 H130"/><circle cx="130" cy="90" r="2.5" style="fill:var(--ink)"/><text class="s" x="52" y="94">s0</text>
+  <path class="w" d="M150 45 H220 V75 H260 M150 135 H220 V105 H260"/>
+  <path class="m" d="M260 60 L300 75 L300 105 L260 120 Z"/><text class="t" x="267" y="80">0</text><text class="t" x="267" y="110">1</text>
+  <path class="w" d="M280 117 V140 H320"/><text class="s" x="326" y="144">s1</text>
+  <path class="w" d="M300 90 H360"/><text class="t" x="366" y="94">f</text>
+</svg>
+<figcaption>Árvore: a camada de baixo usa o bit menos significativo da seleção.</figcaption>
+</figure>
+<p>Em geral, um mux n-para-1 em árvore de mux 2-1 precisa de <b>n − 1</b> muxes: cada um elimina uma candidata, e de n entradas tem de sobrar uma. Um mux 8-1 usa 4 + 2 + 1 = 7.</p>
+
+<h2 id="verilog">4. Mux em Verilog</h2>
+<p>O operador condicional <code>?:</code> é um mux 2-1 em uma linha. Para mais entradas, use um vetor indexado ou um <code>case</code>:</p>
+<div class="wide" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.8rem">
+<pre><code>// 2-1 com ?:
+assign f = s ? w1 : w0;
+
+// 4-1 indexando um vetor
+input [3:0] W; input [1:0] S;
+assign f = W[S];</code></pre>
+<pre><code>// 4-1 com case
+always @(*)
+  case (S)
+    2'b00: f = W[0];
+    2'b01: f = W[1];
+    2'b10: f = W[2];
+    default: f = W[3];
+  endcase</code></pre>
+</div>
+<p>Os três geram o mesmo hardware. Com dados de vários bits (por exemplo, escolher entre dois barramentos de 8 bits), o mesmo <code>?:</code> funciona: <code>assign Y = s ? B : A;</code> vira oito mux 2-1 lado a lado, todos com a mesma seleção.</p>
+<p>Um mux também troca de lugar dois sinais. O <dfn class="term">crossbar 2×2 <span class="en">crossbar switch</span></dfn> tem duas entradas e duas saídas: com s = 0 as entradas passam direto, com s = 1 elas se cruzam. São dois mux 2-1 com a mesma seleção e as entradas em ordem trocada.</p>
+
+<h2 id="shannon">5. Qualquer função com um mux: Shannon</h2>
+<p>Se ligarmos <b>variáveis da função</b> nas seleções e constantes (0, 1) ou outras variáveis nas entradas de dados, o mux calcula uma função qualquer. A justificativa é o <dfn class="term">teorema da expansão de Shannon <span class="en">Shannon's expansion theorem</span></dfn>:</p>
+<p class="mono" style="text-align:center">f(w<sub>1</sub>, w<sub>2</sub>, …, w<sub>n</sub>) = w<sub>1</sub>'·f(0, w<sub>2</sub>, …, w<sub>n</sub>) + w<sub>1</sub>·f(1, w<sub>2</sub>, …, w<sub>n</sub>)</p>
+<p>Ou seja: fixe w<sub>1</sub> = 0 e veja o que sobra da função (o <dfn class="term">cofator <span class="en">cofactor</span></dfn>); fixe w<sub>1</sub> = 1 e veja o que sobra. Os dois cofatores entram no mux 2-1 com seleção w<sub>1</sub>. É a equação do mux 2-1 com <span class="mono">w<sub>0</sub> = f(0, …)</span> e <span class="mono">w<sub>1</sub> = f(1, …)</span>.</p>
+<p>Exemplo de 3 variáveis com um mux 2-1: <span class="mono">f = w<sub>1</sub>w<sub>2</sub> + w<sub>1</sub>'w<sub>3</sub></span>. Com w<sub>1</sub> = 0 sobra <span class="mono">w<sub>3</sub></span>; com w<sub>1</sub> = 1 sobra <span class="mono">w<sub>2</sub></span>. Então é um mux com seleção w<sub>1</sub>, w<sub>3</sub> na entrada 0 e w<sub>2</sub> na entrada 1 — nenhuma porta extra.</p>
+<p>Expandindo em <b>duas</b> variáveis (seletores de um mux 4-1), cada cofator depende só da variável que sobra, e só pode ser <b>0, 1, w<sub>3</sub> ou w<sub>3</sub>'</b>. Na tabela-verdade, isso é olhar as linhas de duas em duas. Tente no simulador: escolha a entrada de cada par de linhas e confira. Use <b>Aleatória</b> para treinar com outras funções antes de pedir a resposta.</p>
+<mux-sim mode="shannon"></mux-sim>
+<div class="box nota"><h3>Por que isso importa?</h3><p>FPGAs são feitos de pequenas tabelas (LUTs) que, por dentro, são exatamente muxes com as entradas de dados guardadas em memória. Programar a FPGA é escrever esses 0s e 1s. É Shannon em escala industrial.</p></div>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Um cofre tem três sensores. O alarme dispara quando <b>exatamente dois</b> sensores estão ativos. Implemente f(w<sub>1</sub>, w<sub>2</sub>, w<sub>3</sub>) com um mux 4-1, seletores w<sub>1</sub>w<sub>2</sub>.</p>
+  <ol class="steps">
+    <li><b>Tabela:</b> exatamente dois 1s nas linhas 011, 101 e 110. Então f = Σm(3, 5, 6).</li>
+    <li><b>w<sub>1</sub>w<sub>2</sub> = 00</b> (linhas 0 e 1): f = 0 e 0 → entrada w<sub>0</sub> = <b>0</b>.</li>
+    <li><b>w<sub>1</sub>w<sub>2</sub> = 01</b> (linhas 2 e 3): f = 0 e 1, ou seja, f = w<sub>3</sub> → entrada w<sub>1</sub> = <b>w<sub>3</sub></b>.</li>
+    <li><b>w<sub>1</sub>w<sub>2</sub> = 10</b> (linhas 4 e 5): f = 0 e 1 → <b>w<sub>3</sub></b>. <b>w<sub>1</sub>w<sub>2</sub> = 11</b> (linhas 6 e 7): f = 1 e 0 → <b>w<sub>3</sub>'</b>.</li>
+    <li><b>Resultado:</b> mux 4-1 com entradas (0, w<sub>3</sub>, w<sub>3</sub>, w<sub>3</sub>') e um inversor. Em Verilog: <code>assign f = {w1, w2} == 2'b11 ? ~w3 : (w1 | w2) &amp; w3;</code> — ou, mais legível, um <code>case</code> com as quatro entradas.</li>
+  </ol>
+</section>
+<logic-sim expr="w1' w2 w3 + w1 w2' w3 + w1 w2 w3'" expr2="(w1 w2)' (w1 + w2) w3 + w1 w2 w3'" heading="Confira: Σm(3, 5, 6) e a forma do mux"></logic-sim>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld10-mux,ld10-shannon,ld10-tree" lesson="ld-10"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Ordem dos bits de seleção.</b> Em s<sub>1</sub>s<sub>0</sub>, s<sub>1</sub> é o mais significativo. Trocar os dois embaralha as entradas.</li>
+    <li><b>Na árvore, a camada de baixo usa o bit menos significativo</b> (s<sub>0</sub>), e a de cima o mais significativo.</li>
+    <li><b>Na expansão, a variável que sobra entra nos dados</b>, não na seleção. Com seletores w<sub>1</sub>w<sub>2</sub>, as respostas possíveis são só 0, 1, w<sub>3</sub> e w<sub>3</sub>'.</li>
+    <li><b><code>case</code> sem <code>default</code></b> (ou sem cobrir todos os valores) gera latch — reveja a <a href="07-verilog.html#latch">lição 7</a>.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

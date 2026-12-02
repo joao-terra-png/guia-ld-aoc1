@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Somadores — Lógica Digital</title>
+<meta name="description" content="Meio somador, somador completo, ripple-carry e carry-lookahead (gera e propaga), em portas e em Verilog, com simulador.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/boolmin.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/sims/logic-sim.js"></script>
+<script defer src="../js/sims/adder-sim.js"></script>
+<script defer src="../js/quiz/ld-num.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-09">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 9</p>
+<h1>Somadores <span class="en">adders</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Somar é a operação que um processador mais faz: contas, endereços, o próprio PC indo para a próxima instrução. Aqui você monta um somador de n bits a partir de uma peça de 1 bit, entende por que ele é lento e como o <dfn class="term">carry-lookahead <span class="en">carry-lookahead</span></dfn> o acelera.</p>
+</section>
+
+<h2 id="ha">1. Meio somador: dois bits</h2>
+<p>Somar dois bits dá um resultado de 0 a 2, que precisa de 2 bits: a <b>soma</b> s e o <b>vai-um</b> c (<span class="en">carry</span>).</p>
+<table class="tt" style="margin:1rem 0">
+  <thead><tr><th>x</th><th>y</th><th class="sep">c</th><th>s</th></tr></thead>
+  <tbody><tr><td>0</td><td>0</td><td class="sep">0</td><td>0</td></tr><tr><td>0</td><td>1</td><td class="sep">0</td><td>1</td></tr><tr><td>1</td><td>0</td><td class="sep">0</td><td>1</td></tr><tr><td>1</td><td>1</td><td class="sep">1</td><td>0</td></tr></tbody>
+</table>
+<p>Lendo a tabela: <span class="mono">s = x ⊕ y</span> e <span class="mono">c = x·y</span>. Esse circuito é o <dfn class="term">meio somador <span class="en">half adder, HA</span></dfn>: “meio” porque não aceita um vai-um vindo de outra coluna.</p>
+
+<h2 id="fa">2. Somador completo: três bits</h2>
+<p>Na conta armada, cada coluna soma x<sub>i</sub>, y<sub>i</sub> e o vem-um c<sub>i</sub> da coluna da direita. O <dfn class="term">somador completo <span class="en">full adder, FA</span></dfn> faz isso:</p>
+<p class="mono" style="text-align:center">s<sub>i</sub> = x<sub>i</sub> ⊕ y<sub>i</sub> ⊕ c<sub>i</sub> &nbsp;&nbsp;&nbsp; c<sub>i+1</sub> = x<sub>i</sub>y<sub>i</sub> + x<sub>i</sub>c<sub>i</sub> + y<sub>i</sub>c<sub>i</sub></p>
+<p>A soma é 1 quando há um número ímpar de 1s; o carry é a função <b>maioria</b>: 1 quando pelo menos dois dos três valem 1. Confira no simulador (x, y, c fazem o papel de x<sub>i</sub>, y<sub>i</sub>, c<sub>i</sub>); a segunda expressão é o carry escrito de outro jeito — dá para montar o FA com dois meios somadores e um OR.</p>
+<logic-sim vars="x,y,c" expr="x y + x c + y c" expr2="x y + c (x ^ y)" heading="Dois jeitos de escrever o carry do FA" verilog></logic-sim>
+
+<h2 id="ripple">3. Ripple-carry: n somadores em fila</h2>
+<p>Para somar números de n bits, ligue n somadores completos: o c<sub>out</sub> de cada um entra como c<sub>in</sub> do próximo. Esse é o <dfn class="term">somador ripple-carry <span class="en">ripple-carry adder</span></dfn> (“carry que escorre”). O problema: o bit mais significativo só acerta depois que o carry atravessou <b>todos</b> os estágios. O atraso cresce com n.</p>
+<p>No simulador, escolha números como <span class="mono">0111 + 0001</span> e clique em <b>Ver o carry se propagar</b>: cada estágio espera o anterior.</p>
+<adder-sim bits="4" x="0111" y="0001" cla></adder-sim>
+
+<h2 id="cla">4. Carry-lookahead: calcular o carry sem esperar</h2>
+<p>Olhe um estágio isolado. Ele <b>gera</b> carry sozinho se x<sub>i</sub> = y<sub>i</sub> = 1, e <b>propaga</b> o carry que chega se pelo menos um dos dois vale 1:</p>
+<p class="mono" style="text-align:center">g<sub>i</sub> = x<sub>i</sub>y<sub>i</sub> &nbsp;&nbsp; p<sub>i</sub> = x<sub>i</sub> + y<sub>i</sub> &nbsp;&nbsp; c<sub>i+1</sub> = g<sub>i</sub> + p<sub>i</sub>c<sub>i</sub></p>
+<p>Substituindo cada c<sub>i</sub> pela expressão anterior, todo carry vira uma soma de produtos de g, p e c<sub>0</sub>:</p>
+<p class="mono" style="text-align:center">c<sub>1</sub> = g<sub>0</sub> + p<sub>0</sub>c<sub>0</sub><br>c<sub>2</sub> = g<sub>1</sub> + p<sub>1</sub>g<sub>0</sub> + p<sub>1</sub>p<sub>0</sub>c<sub>0</sub><br>c<sub>3</sub> = g<sub>2</sub> + p<sub>2</sub>g<sub>1</sub> + p<sub>2</sub>p<sub>1</sub>g<sub>0</sub> + p<sub>2</sub>p<sub>1</sub>p<sub>0</sub>c<sub>0</sub></p>
+<p>Leia c<sub>3</sub> assim: “há carry no estágio 3 se ele foi gerado no 2, <b>ou</b> gerado no 1 e propagado pelo 2, <b>ou</b> …”. Cada carry fica pronto em poucos níveis de porta, <b>independentemente de n</b>. O preço é mais hardware, e as portas de muitas entradas ficam impraticáveis; na prática, usa-se lookahead em blocos (por exemplo, de 4 em 4 bits) e um lookahead entre os blocos.</p>
+
+<h2 id="verilog">5. Em Verilog</h2>
+<p>O somador completo, com operadores:</p>
+<pre><code>module fulladd (input Cin, x, y, output s, Cout);
+  assign s    = x ^ y ^ Cin;
+  assign Cout = (x &amp; y) | (x &amp; Cin) | (y &amp; Cin);
+endmodule</code></pre>
+<p>Para n bits, dá para instanciar n <span class="mono">fulladd</span> em cadeia (estilo estrutural, ou com <code>generate</code>). Mas o jeito mais curto é deixar a ferramenta escolher o somador: a concatenação captura o bit extra.</p>
+<pre><code>module addern #(parameter n = 8) (input [n-1:0] X, Y, input cin, output [n-1:0] S, output cout);
+  assign {cout, S} = X + Y + cin;
+endmodule</code></pre>
+<div class="box nota"><h3>Multiplicar por constante com soma e deslocamento</h3><p>Deslocar 1 bit à esquerda multiplica por 2 e não custa portas (é só fiação). Então 5·A = 4·A + A: um deslocamento de 2 bits e <b>um</b> somador. Isso aparece muito em hardware: multiplicação por constante quase nunca usa um multiplicador completo.</p></div>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Some <span class="mono">x = 1011</span> e <span class="mono">y = 0110</span> (c<sub>0</sub> = 0) pelo ripple e confira os carries pelo lookahead.</p>
+  <ol class="steps">
+    <li><b>Estágio 0:</b> 1 + 0 + 0 = 1 → s<sub>0</sub> = 1, c<sub>1</sub> = 0.</li>
+    <li><b>Estágio 1:</b> 1 + 1 + 0 = 10<sub>2</sub> → s<sub>1</sub> = 0, c<sub>2</sub> = 1.</li>
+    <li><b>Estágio 2:</b> 0 + 1 + 1 = 10<sub>2</sub> → s<sub>2</sub> = 0, c<sub>3</sub> = 1.</li>
+    <li><b>Estágio 3:</b> 1 + 0 + 1 = 10<sub>2</sub> → s<sub>3</sub> = 0, c<sub>4</sub> = 1. Resultado: <span class="mono">1 0001</span> (11 + 6 = 17 ✓).</li>
+    <li><b>Lookahead:</b> g = x·y = <span class="mono">0010</span>, p = x + y = <span class="mono">1111</span>. c<sub>2</sub> = g<sub>1</sub> + … = 1 (gerado no estágio 1); c<sub>3</sub> = g<sub>2</sub> + p<sub>2</sub>g<sub>1</sub> = 0 + 1·1 = 1; c<sub>4</sub> = g<sub>3</sub> + p<sub>3</sub>g<sub>2</sub> + p<sub>3</sub>p<sub>2</sub>g<sub>1</sub> = 0 + 0 + 1 = 1. Os mesmos carries, sem esperar a fila. Confira no simulador acima.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld09-fa,ld09-carries,ld09-gp,ld09-delay" lesson="ld-09"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Meio somador não tem c<sub>in</sub>.</b> Só serve para a coluna 0 (ou dentro de um FA).</li>
+    <li><b>O carry do FA é a maioria</b>, não um XOR: <span class="mono">1 + 1 + 0</span> tem carry 1.</li>
+    <li><b>Esquecer o bit extra.</b> <code>S = X + Y</code> com S de n bits perde o carry; use <code>{cout, S}</code>.</li>
+    <li><b>g e p são por estágio</b> e dependem só de x<sub>i</sub> e y<sub>i</sub>, não do carry.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

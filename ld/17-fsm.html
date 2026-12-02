@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máquinas de estados (Moore e Mealy) — Lógica Digital</title>
+<meta name="description" content="Projeto de máquinas de estados finitos em seis passos: diagrama, tabela, atribuição de estados, equações e Verilog, com Moore e Mealy lado a lado e simulador.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/seq.js"></script>
+<script defer src="../js/sims/fsm-sim.js"></script>
+<script defer src="../js/quiz/ld-seq.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-17">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 17</p>
+<h1>Máquinas de estados <span class="en">finite state machines</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Um semáforo, uma catraca, um protocolo de comunicação e o controle de um processador têm algo em comum: o que fazem agora depende <b>do que já aconteceu</b>, resumido num <dfn class="term">estado <span class="en">state</span></dfn>. Uma <dfn class="term">máquina de estados finitos <span class="en">finite state machine, FSM</span></dfn> é um registrador que guarda o estado, uma lógica que calcula o próximo estado e uma lógica que calcula as saídas. Saber projetá-las é saber projetar o <a href="../aoc/07-multiciclo.html">controle do multiciclo</a>.</p>
+</section>
+
+<h2 id="moore-mealy">1. Moore e Mealy</h2>
+<figure>
+<svg viewBox="0 0 560 150" role="img" aria-label="Diagrama de blocos: a entrada w e o estado atual y entram na lógica de próximo estado, que gera Y; Y entra no registrador de estado (flip-flops), cuja saída é y. A lógica de saída recebe y (Moore) e também w (Mealy, linha tracejada) e gera z.">
+  <style>.b{fill:var(--surface);stroke:var(--ink);stroke-width:1.8}.w{fill:none;stroke:var(--ink);stroke-width:1.8}.d{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-dasharray:5 4}.t{font:13px var(--font);fill:var(--ink)}.m{font:13px var(--mono);fill:var(--ink)}</style>
+  <text class="m" x="6" y="54">w</text><path class="w" d="M22 50 H70"/>
+  <rect class="b" x="70" y="30" width="120" height="50" rx="6"/><text class="t" x="130" y="52" text-anchor="middle">lógica de</text><text class="t" x="130" y="68" text-anchor="middle">próximo estado</text>
+  <path class="w" d="M190 55 H240"/><text class="m" x="208" y="48">Y</text>
+  <rect class="b" x="240" y="30" width="110" height="50" rx="6"/><text class="t" x="295" y="52" text-anchor="middle">registrador</text><text class="t" x="295" y="68" text-anchor="middle">de estado</text>
+  <path class="w" d="M240 70 l8 5 l-8 5"/>
+  <path class="w" d="M350 55 H410 M380 55 V120 H50 V65 H70"/><text class="m" x="362" y="48">y</text>
+  <rect class="b" x="410" y="30" width="100" height="50" rx="6"/><text class="t" x="460" y="52" text-anchor="middle">lógica</text><text class="t" x="460" y="68" text-anchor="middle">de saída</text>
+  <path class="w" d="M510 55 H550"/><text class="m" x="530" y="48">z</text>
+  <path class="d" d="M40 50 V20 H460 V30"/><text class="t" x="250" y="15" style="fill:var(--accent)">só em Mealy</text>
+</svg>
+<figcaption>Moore: a saída depende só do estado. Mealy: depende do estado e da entrada (linha tracejada).</figcaption>
+</figure>
+<ul>
+  <li><b>Moore:</b> a saída é escrita <b>dentro</b> do estado no diagrama. Ela só muda depois de uma borda de clock, e fica estável o ciclo todo.</li>
+  <li><b>Mealy:</b> a saída é escrita <b>na seta</b>, como <span class="mono">entrada/saída</span>. Ela reage à entrada no mesmo ciclo — um ciclo antes da Moore equivalente — e costuma precisar de menos estados. Em troca, um glitch na entrada passa direto para a saída.</li>
+</ul>
+
+<h2 id="passos">2. Projeto em seis passos</h2>
+<p>Vamos projetar um <b>detector da sequência 101</b>: a entrada w traz um bit por ciclo, e z deve valer 1 quando os três últimos bits recebidos forem 1, 0, 1. As sequências podem se sobrepor: em <span class="mono">10101</span>, z vale 1 duas vezes.</p>
+<ol>
+  <li><b>Entender a especificação</b> e escrever exemplos de entrada e saída.</li>
+  <li><b>Diagrama de estados:</b> cada estado é “o que eu preciso lembrar”.</li>
+  <li><b>Tabela de estados:</b> o diagrama em forma de tabela.</li>
+  <li><b>Atribuição de estados:</b> um código binário para cada estado.</li>
+  <li><b>Equações:</b> próximo estado e saída, com mapas de Karnaugh.</li>
+  <li><b>Implementação:</b> flip-flops e portas, ou Verilog.</li>
+</ol>
+
+<h3 id="diagrama">Passo 2: o diagrama (Moore)</h3>
+<p>O que precisamos lembrar é <b>quanto da sequência 101 já apareceu</b> no fim da entrada:</p>
+<ul>
+  <li><b>A</b>: nada útil (início, ou terminou em 00).</li>
+  <li><b>B</b>: terminou em 1 (pode ser o começo de 101).</li>
+  <li><b>C</b>: terminou em 10.</li>
+  <li><b>D</b>: terminou em 101 — aqui z = 1.</li>
+</ul>
+<p>As transições saem de perguntar “se agora chega 0 (ou 1), quanto da sequência sobra?”. De D, chegando 0, os últimos bits são <span class="mono">…010</span>: termina em 10, então vai para C (é isso que permite a sobreposição). Chegando 1, termina em <span class="mono">…11</span>: vai para B.</p>
+<fsm-sim>
+<script type="application/json">
+{ "title": "Detector de 101 (Moore)", "kind": "moore", "inputs": ["w"], "outputs": ["z"],
+  "states": ["A", "B", "C", "D"], "start": "A",
+  "next": { "A": {"0": "A", "1": "B"}, "B": {"0": "C", "1": "B"}, "C": {"0": "A", "1": "D"}, "D": {"0": "C", "1": "B"} },
+  "out": { "A": "0", "B": "0", "C": "0", "D": "1" },
+  "desc": { "A": "nada útil", "B": "terminou em 1", "C": "terminou em 10", "D": "terminou em 101" },
+  "codes": { "A": "00", "B": "01", "C": "10", "D": "11" },
+  "seq": "1101011010" }
+</script>
+</fsm-sim>
+
+<h3 id="tabela">Passos 3 e 4: tabela e atribuição</h3>
+<p>Com quatro estados, bastam dois flip-flops (y<sub>2</sub>y<sub>1</sub>). Uma escolha simples: A = 00, B = 01, C = 10, D = 11.</p>
+<table>
+  <thead><tr><th>estado</th><th>y<sub>2</sub>y<sub>1</sub></th><th>Y<sub>2</sub>Y<sub>1</sub> (w = 0)</th><th>Y<sub>2</sub>Y<sub>1</sub> (w = 1)</th><th>z</th></tr></thead>
+  <tbody class="mono">
+    <tr><td>A</td><td>00</td><td>00</td><td>01</td><td>0</td></tr>
+    <tr><td>B</td><td>01</td><td>10</td><td>01</td><td>0</td></tr>
+    <tr><td>C</td><td>10</td><td>00</td><td>11</td><td>0</td></tr>
+    <tr><td>D</td><td>11</td><td>10</td><td>01</td><td>1</td></tr>
+  </tbody>
+</table>
+<p>A atribuição muda o custo da lógica. Alternativas comuns: <b>one-hot</b> (um flip-flop por estado, lógica simples) e códigos em que estados vizinhos diferem em um bit só.</p>
+
+<h3 id="equacoes">Passo 5: equações</h3>
+<p>Lendo a tabela (com flip-flops D, o próximo estado <b>é</b> a entrada D de cada flip-flop):</p>
+<ul>
+  <li><span class="mono">Y<sub>1</sub> = w</span> — repare na coluna: Y<sub>1</sub> é 0 em toda a coluna w = 0 e 1 em toda a coluna w = 1.</li>
+  <li><span class="mono">Y<sub>2</sub> = y<sub>1</sub>w' + y<sub>2</sub>y<sub>1</sub>'w</span> (mapa de Karnaugh com y<sub>2</sub>, y<sub>1</sub>, w).</li>
+  <li><span class="mono">z = y<sub>2</sub>y<sub>1</sub></span>.</li>
+</ul>
+
+<h3 id="verilog">Passo 6: Verilog em três blocos</h3>
+<p>Na prática, descreve-se a máquina direto em Verilog e a ferramenta faz os passos 4 e 5. O estilo mais seguro separa as três partes da figura:</p>
+<pre><code>module detecta101 (input clk, Resetn, w, output z);
+  localparam A = 2'b00, B = 2'b01, C = 2'b10, D = 2'b11;
+  reg [1:0] y, Y;                       // estado atual e próximo
+
+  always @(*)                           // 1. lógica de próximo estado
+    case (y)
+      A: Y = w ? B : A;
+      B: Y = w ? B : C;
+      C: Y = w ? D : A;
+      D: Y = w ? B : C;
+    endcase
+
+  always @(posedge clk, negedge Resetn)  // 2. registrador de estado
+    if (!Resetn) y &lt;= A;
+    else         y &lt;= Y;
+
+  assign z = (y == D);                  // 3. saída (Moore: só o estado)
+endmodule</code></pre>
+<p>O <code>case</code> cobre os quatro valores de <code>y</code>, então não nasce latch. Se a máquina tivesse estados sobrando (por exemplo, 3 estados em 2 bits), um <code>default</code> levaria qualquer código inválido de volta ao início.</p>
+
+<h2 id="mealy">3. A mesma máquina em Mealy</h2>
+<p>Em Mealy, o estado D não é necessário: quando estamos em C (terminou em 10) e chega 1, a saída já pode valer 1 <b>na própria transição</b>. Ficam três estados, e z = 1 aparece um ciclo antes.</p>
+<fsm-sim>
+<script type="application/json">
+{ "title": "Detector de 101 (Mealy)", "kind": "mealy", "inputs": ["w"], "outputs": ["z"],
+  "states": ["A", "B", "C"], "start": "A",
+  "next": { "A": {"0": "A", "1": "B"}, "B": {"0": "C", "1": "B"}, "C": {"0": "A", "1": "B"} },
+  "out": { "A": {"0": "0", "1": "0"}, "B": {"0": "0", "1": "0"}, "C": {"0": "0", "1": "1"} },
+  "desc": { "A": "nada útil", "B": "terminou em 1", "C": "terminou em 10" },
+  "codes": { "A": "00", "B": "01", "C": "10" },
+  "seq": "1101011010" }
+</script>
+</fsm-sim>
+<p>Com A = 00, B = 01, C = 10 (11 nunca acontece): <span class="mono">Y<sub>1</sub> = w</span>, <span class="mono">Y<sub>2</sub> = y<sub>1</sub>w'</span> e <span class="mono">z = y<sub>2</sub>w</span>. Menos estados e equações menores. Rode a mesma sequência nos dois simuladores e compare em que ciclo z vale 1.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Aplique <span class="mono">w = 1 0 1 0 1 1</span> às duas máquinas, a partir de A. Em que ciclos z vale 1?</p>
+  <ol class="steps">
+    <li><b>Moore, estados:</b> A →1→ B →0→ C →1→ D →0→ C →1→ D →1→ B. A saída de cada ciclo é a do estado <b>atual</b>: z = 0 0 0 1 0 1 (estados A B C D C D).</li>
+    <li><b>Mealy, estados:</b> A →1→ B →0→ C →1→ B →0→ C →1→ B →1→ B. A saída sai das setas: z = 0 0 1 0 1 0.</li>
+    <li><b>Comparação:</b> as duas detectam 101 duas vezes (sobreposição funcionando), mas a Mealy avisa no ciclo em que o último 1 chega (ciclos 3 e 5), e a Moore no ciclo seguinte (4 e 6).</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld17-run,ld17-ff,ld17-concept" lesson="ld-17"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Toda seta para toda entrada.</b> De cada estado, deve sair uma transição para cada valor da entrada. Esquecer uma é o erro mais comum de diagrama.</li>
+    <li><b>Moore atrasa um ciclo</b> em relação à Mealy. Ao conferir uma simulação, veja de qual tipo é a máquina.</li>
+    <li><b>Reset para o estado inicial</b>, sempre. Sem ele, a máquina começa em qualquer lugar.</li>
+    <li><b>No Verilog, <code>always @(*)</code> do próximo estado precisa cobrir todos os casos</b> (ou ter <code>default</code>), senão nasce latch.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

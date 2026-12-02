@@ -1,0 +1,12 @@
+# Material do professor e dos labs NÃO vai para o repositório público
+*.pdf
+*.sv
+*.v
+*.pptx
+# arquivos locais
+.claude/
+node_modules/
+.DS_Store
+Thumbs.db
+# anotações privadas (não publicar)
+_privado/

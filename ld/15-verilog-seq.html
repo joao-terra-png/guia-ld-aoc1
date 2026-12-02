@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verilog sequencial — Lógica Digital</title>
+<meta name="description" content="Flip-flops, registradores e contadores em Verilog: posedge, reset síncrono e assíncrono, enable, atribuição bloqueante e não bloqueante, testbench com clock.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/seq.js"></script>
+<script defer src="../js/sims/verilog-sim.js"></script>
+<script defer src="../js/quiz/ld-seq.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-15">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 15</p>
+<h1>Verilog sequencial <span class="en">sequential Verilog</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Na <a href="07-verilog.html">lição 7</a>, <code>always @(*)</code> descrevia lógica combinacional. Trocando a lista de sensibilidade por <code>@(posedge clk)</code>, o bloco passa a executar <b>só na borda do clock</b> — e tudo o que recebe valor dentro dele vira flip-flop. São poucas regras, mas cada uma evita um tipo de erro difícil de achar na placa.</p>
+</section>
+
+<h2 id="ff">1. O flip-flop D</h2>
+<pre><code>module ffd (input clk, D, output reg Q);
+  always @(posedge clk)
+    Q &lt;= D;
+endmodule</code></pre>
+<p><code>posedge</code> é a borda de subida (<code>negedge</code>, a de descida). O operador <code>&lt;=</code> é a <dfn class="term">atribuição não bloqueante <span class="en">non-blocking assignment</span></dfn>, explicada na seção 4. Para n bits, basta declarar <code>input [n-1:0] D</code> e <code>output reg [n-1:0] Q</code>: o mesmo código vira um registrador.</p>
+
+<h2 id="reset">2. Reset síncrono e assíncrono</h2>
+<div class="wide" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.8rem">
+<div><p class="small"><b>Assíncrono</b> (ativo em 0): o reset também dispara o bloco.</p><pre><code>always @(posedge clk, negedge Resetn)
+  if (!Resetn) Q &lt;= 0;
+  else         Q &lt;= D;</code></pre></div>
+<div><p class="small"><b>Síncrono</b>: só o clock dispara; o reset é mais uma condição.</p><pre><code>always @(posedge clk)
+  if (!Resetn) Q &lt;= 0;
+  else         Q &lt;= D;</code></pre></div>
+</div>
+<p>A única diferença é a lista de sensibilidade. Na versão assíncrona, o primeiro <code>if</code> <b>tem de ser</b> o do reset: a ferramenta reconhece esse padrão e usa a entrada de clear do flip-flop.</p>
+
+<h2 id="enable">3. Enable, carga e contagem</h2>
+<p>Um <code>if</code> sem <code>else</code> dentro de um bloco com clock <b>não</b> gera latch: “manter o valor” é justamente o que um registrador faz. Um contador de n bits com reset, carga paralela e enable:</p>
+<pre><code>module contador #(parameter n = 8) (
+  input clk, Resetn, L, E,
+  input [n-1:0] D,
+  output reg [n-1:0] Q);
+
+  always @(posedge clk, negedge Resetn)
+    if (!Resetn)  Q &lt;= 0;
+    else if (L)   Q &lt;= D;        // carga tem prioridade
+    else if (E)   Q &lt;= Q + 1;    // conta
+endmodule</code></pre>
+<p>O <code>parameter</code> deixa escolher a largura na instanciação: <code>contador #(4) c4 (...)</code>. A ordem dos <code>if</code> é a prioridade: reset, depois carga, depois contagem. Um registrador de deslocamento à direita com entrada serial é uma linha só, com concatenação: <code>Q &lt;= {sin, Q[n-1:1]};</code></p>
+
+<h2 id="bloqueante">4. <code>=</code> ou <code>&lt;=</code>?</h2>
+<p>Dentro de um <code>always</code>, <code>=</code> (<dfn class="term">bloqueante <span class="en">blocking</span></dfn>) atualiza a variável <b>na hora</b>: a linha de baixo já vê o valor novo. <code>&lt;=</code> (não bloqueante) calcula todos os lados direitos com os valores <b>de antes da borda</b> e atualiza tudo junto no fim — exatamente como flip-flops reais, que capturam ao mesmo tempo. Veja a diferença com três registradores em fila:</p>
+<nb-sim></nb-sim>
+<p>Com <code>&lt;=</code>, a ordem das linhas não importa e o resultado é sempre um registrador de deslocamento. Com <code>=</code>, o hardware depende da ordem — e uma das ordens “some” com dois flip-flops. A regra prática:</p>
+<div class="box nota"><h3>Regra de ouro</h3><ul><li><code>always @(posedge clk)</code> → use <b><code>&lt;=</code></b>.</li><li><code>always @(*)</code> → use <b><code>=</code></b>.</li><li>Nunca misture os dois no mesmo bloco, e nunca atribua a mesma variável em dois blocos <code>always</code>.</li></ul></div>
+
+<h2 id="testbench">5. Testbench com clock</h2>
+<p>Para simular um circuito sequencial, o testbench gera o clock e o reset:</p>
+<pre><code>module tb;
+  reg clk = 0, Resetn = 0, L = 0, E = 1;
+  reg [3:0] D = 0;  wire [3:0] Q;
+  contador #(4) dut (clk, Resetn, L, E, D, Q);
+
+  always #5 clk = ~clk;              // período de 10 unidades de tempo
+  initial begin
+    $monitor("%3t Q=%d", $time, Q);
+    #12 Resetn = 1;                  // solta o reset fora da borda
+    #200 $finish;
+  end
+endmodule</code></pre>
+<p>Rode com <code>iverilog -o sim tb.v contador.v &amp;&amp; vvp sim</code>. Para ver as formas de onda, acrescente <code>$dumpfile("ondas.vcd"); $dumpvars;</code> e abra o arquivo no GTKWave (veja o <a href="../guias/wsl.html">guia do WSL</a>).</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Um botão <code>b</code> (já sincronizado com o clock) fica em 1 por vários ciclos quando apertado. Gere um pulso <code>p</code> de <b>um ciclo só</b> no momento em que ele é apertado (detector de borda de subida).</p>
+  <ol class="steps">
+    <li><b>Ideia:</b> “acabou de ser apertado” = agora vale 1 <b>e</b> no ciclo anterior valia 0. Precisamos lembrar o valor anterior: um flip-flop.</li>
+    <li><b>O flip-flop:</b> <code>always @(posedge clk) b_ant &lt;= b;</code></li>
+    <li><b>A lógica:</b> <code>assign p = b &amp; ~b_ant;</code> — combinacional, fora do <code>always</code>.</li>
+    <li><b>Conferindo:</b> b = 0 0 1 1 1 0 → b_ant = 0 0 0 1 1 1 → p = 0 0 1 0 0 0. Um pulso só, no ciclo em que b subiu.</li>
+    <li><b>Que máquina é essa?</b> Uma máquina de estados de Mealy com dois estados (a <a href="17-fsm.html">próxima lição</a>): o estado é b_ant e a saída depende dele e da entrada.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld15-nb,ld15-load,ld15-concept" lesson="ld-15"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b><code>=</code> em bloco com clock</b> faz o resultado depender da ordem das linhas. Use <code>&lt;=</code>.</li>
+    <li><b>Reset assíncrono precisa estar na lista</b> (<code>negedge Resetn</code>); senão, ele vira síncrono sem você perceber.</li>
+    <li><b>Uma variável, um <code>always</code>.</b> Dois blocos escrevendo no mesmo registrador não têm hardware correspondente.</li>
+    <li><b>Não gere clocks com lógica</b> (<code>always @(posedge a &amp; b)</code>). Use um clock só e sinais de enable.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

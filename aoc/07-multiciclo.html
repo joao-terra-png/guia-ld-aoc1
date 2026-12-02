@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Processador multiciclo — AOC1</title>
+<meta name="description" content="Processador RISC-V multiciclo: estados, sinais e ciclos por instrução, com simulador ciclo a ciclo do riscvmulti.sv e a FSM S0–S10 dos slides.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/multicycle.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/sims/datapath-multi.js"></script>
+<script defer src="../js/sims/fsm-s0s10.js"></script>
+<script defer src="../js/quiz/aoc-07.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-07">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 7</p>
+<h1>Processador multiciclo <span class="en">multicycle processor</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>No <a href="06-monociclo.html">monociclo</a>, cada instrução cabe em <b>um</b> ciclo de clock. O problema: o período do clock precisa caber a instrução <b>mais lenta</b> (o <span class="mono">lw</span>, que passa por memória de instruções, banco, ULA, memória de dados e banco de novo). Um <span class="mono">add</span>, que é bem mais rápido, também gasta esse ciclo enorme.</p>
+  <p>O <dfn class="term">processador multiciclo <span class="en">multicycle processor</span></dfn> quebra cada instrução em <b>etapas curtas</b>, uma por ciclo. O clock fica rápido, e cada instrução usa só as etapas de que precisa. Quem decide qual etapa vem agora é uma <dfn class="term">máquina de estados <span class="en">finite state machine, FSM</span></dfn>: a unidade de controle.</p>
+</section>
+
+<h2 id="mudancas">1. O que muda em relação ao monociclo</h2>
+<ul>
+  <li><b>Registradores entre as etapas.</b> O que uma etapa calcula precisa ser guardado até a próxima: a instrução lida (<span class="mono">instr</span>), os valores de rs1 e rs2, o resultado da ULA… São <dfn class="term">registradores não arquiteturais <span class="en">nonarchitectural registers</span></dfn>: existem no hardware, mas o programador não os vê (não são x0–x31).</li>
+  <li><b>Controle sequencial.</b> No monociclo o controle era combinacional (opcode → sinais). Agora ele tem <b>estado</b>: os sinais dependem de em que etapa estamos. É uma <a href="../ld/17-fsm.html">FSM de Moore</a>: as saídas dependem só do estado; o opcode só decide o próximo estado.</li>
+  <li><b>Ciclos diferentes por instrução.</b> O número médio de ciclos por instrução, o <dfn class="term">CPI <span class="en">cycles per instruction</span></dfn>, deixa de ser 1.</li>
+  <li><b>Uma memória só</b> pode servir instruções e dados, porque buscar a instrução e ler o dado acontecem em ciclos diferentes.</li>
+</ul>
+
+<h2 id="lab">2. O processador do lab: 7 estados</h2>
+<p>O processador do Lab 10 (<span class="mono">riscvmulti.sv</span>) tem uma memória <dfn class="term">síncrona <span class="en">synchronous memory</span></dfn>: você entrega o endereço num ciclo e o dado aparece em <span class="mono">ReadData</span> só depois da borda de clock. Por isso há estados de espera.</p>
+<div class="wide" style="overflow-x:auto">
+<table>
+  <thead><tr><th>estado</th><th>o que acontece</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">FETCH_INSTR</td><td>o endereço da instrução vai para a memória</td></tr>
+    <tr><td class="mono">WAIT_INSTR</td><td>a instrução chega e é guardada no registrador <span class="mono">instr</span></td></tr>
+    <tr><td class="mono">FETCH_REGS</td><td>os registradores-fonte são lidos do banco</td></tr>
+    <tr><td class="mono">EXECUTE</td><td>a ULA trabalha e o PC recebe o próximo valor; instruções que não acessam a memória de dados terminam aqui</td></tr>
+    <tr><td class="mono">LOAD</td><td>o endereço do dado vai para a memória</td></tr>
+    <tr><td class="mono">WAIT_DATA</td><td>o dado chega e vai para o registrador de destino</td></tr>
+    <tr><td class="mono">STORE</td><td>o dado é escrito na memória</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Somando os estados de cada caminho:</p>
+<ul>
+  <li><b>4 ciclos</b> — tipo R, tipo I, desvios, jal, jalr, lui, auipc: FETCH_INSTR → WAIT_INSTR → FETCH_REGS → EXECUTE.</li>
+  <li><b>5 ciclos</b> — store: … → EXECUTE → STORE.</li>
+  <li><b>6 ciclos</b> — load: … → EXECUTE → LOAD → WAIT_DATA.</li>
+</ul>
+
+<section class="box nota" id="atividade-avaliada">
+  <h2 id="pense">Pense antes: as perguntas da atividade</h2>
+  <p>Na simulação <span class="mono">riscv-multi</span> da disciplina, <b>você</b> completa os sinais <span class="mono">writeBackEn</span>, <span class="mono">writeBackData</span>, <span class="mono">LoadStoreAddress</span>, <span class="mono">Address</span>, <span class="mono">MemWrite</span> e <span class="mono">WriteData</span>. Essa atividade vale nota. Por isso este site <b>não mostra essas linhas prontas</b>: ele ajuda a entender o processador, mas quem escreve o Verilog é você. E escreva de um jeito que consiga explicar: o professor pode perguntar por que cada sinal vale o que vale.</p>
+  <p>Responda com suas palavras, no papel, antes de abrir o editor:</p>
+  <ol>
+    <li>Em que estados a memória precisa do endereço da <b>instrução</b>, e em quais do endereço do <b>dado</b>?</li>
+    <li>Um <span class="mono">lw</span> e um <span class="mono">sw</span> usam o mesmo formato de imediato? (Volte à <a href="03-formatos.html">lição de formatos</a>.)</li>
+    <li>Em que estado(s) faz sentido escrever no banco de registradores? Depende do tipo de instrução?</li>
+    <li>O que cada tipo de instrução escreve em <span class="mono">rd</span>: resultado da ULA, dado lido, endereço de retorno, um imediato…?</li>
+    <li>Em que estado a memória deve ser escrita? E por que <span class="mono">sb</span> não pode mandar o registrador inteiro do jeito que está?</li>
+  </ol>
+  <p>Depois de ter <b>a sua</b> resposta, use o simulador abaixo para <b>conferir o raciocínio</b>: avance ciclo a ciclo e veja em que estado cada sinal muda. Se algo não bater, volte às perguntas, sem copiar valores da tabela.</p>
+</section>
+
+<h2 id="simulador">3. Simulador ciclo a ciclo</h2>
+<p>Avance um ciclo por vez e acompanhe: o estado aceso na FSM, os fios usados no caminho de dados e a linha nova na tabela. O modelo segue o <span class="mono">riscvmulti.sv</span> sinal por sinal e foi testado contra o emulador do Simulador DE0-CV em centenas de programas (mesmos registradores, memória e ciclos).</p>
+<datapath-multi program="memoria" class="wide"></datapath-multi>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: um <span class="mono">lw</span> em 6 ciclos</h2>
+  <p>Programa: <span class="mono">addi s0, zero, 0x200</span> (em 0x0), depois <span class="mono">lw t0, 4(s0)</span> (em 0x4). A palavra no endereço 0x204 vale 42 (0x2a). Vamos seguir só o <span class="mono">lw</span>, que começa no ciclo 4 (o addi ocupou os ciclos 0–3).</p>
+  <ol class="steps">
+    <li><b>Ciclo 4 — FETCH_INSTR.</b> Address = PC = 0x4. A memória registra o endereço.</li>
+    <li><b>Ciclo 5 — WAIT_INSTR.</b> ReadData = 0x00442283 (o código do lw). Na borda, ele é copiado para <span class="mono">instr</span>.</li>
+    <li><b>Ciclo 6 — FETCH_REGS.</b> rs1 = x8 (s0) é lido do banco: 0x200. Na borda vai para o registrador rs1.</li>
+    <li><b>Ciclo 7 — EXECUTE.</b> LoadStoreAddress = 0x200 + 4 = 0x204. O PC passa a 0x8 na borda. writeBackEn = 0: o lw ainda não tem o dado. Como é load, o próximo estado é LOAD.</li>
+    <li><b>Ciclo 8 — LOAD.</b> Address = LoadStoreAddress = 0x204 vai para a memória.</li>
+    <li><b>Ciclo 9 — WAIT_DATA.</b> ReadData = 0x0000002a. Para lw o alinhador não muda nada; writeBackEn = 1 e writeBackData = 42. Na borda, t0 ← 42. Total: <b>6 ciclos</b>; o próximo estado é FETCH_INSTR, no ciclo 10.</li>
+  </ol>
+  <p class="small muted">Para conferir: cole o programa no editor do simulador (com <span class="mono">.data</span> / <span class="mono">.word 7, 42</span> no fim e um <span class="mono">ebreak</span>) e avance até o ciclo 9.</p>
+</section>
+
+<div class="box nota"><h3>Curiosidade para quem olhar a tabela de perto</h3><p>Em EXECUTE o Address já é rs1 + imm, então a memória já começa a ler o dado ali; no LOAD o ReadData já aparece com o valor. O Verilog do lab ainda assim só escreve em rd no WAIT_DATA. Não é erro: é a regra simples “endereço num estado, dado no seguinte” aplicada igual para instrução e dado.</p></div>
+
+<h2 id="slides">4. A versão dos slides: FSM S0–S10</h2>
+<p>A teoria (Parte 7 do guia, baseada no livro Harris &amp; Harris) usa um projeto <b>diferente</b> do lab, e isso confunde muita gente na prova:</p>
+<ul>
+  <li>Registradores <span class="mono">IR</span> (instrução), <span class="mono">OldPC</span> (PC da instrução atual), <span class="mono">A</span>, <span class="mono">WriteData</span>, <span class="mono">ALUOut</span> e <span class="mono">Data</span>.</li>
+  <li>Uma ULA só faz tudo: inclusive PC + 4 na busca e PC + imm na decodificação. Não há somadores separados.</li>
+  <li>A memória é lida sem estado de espera: a busca leva 1 ciclo (S0), não 2.</li>
+  <li>11 estados, S0 a S10, num registrador de estado de 4 bits.</li>
+</ul>
+<fsm-s0s10 instr="lw" class="wide"></fsm-s0s10>
+
+<div class="wide" style="overflow-x:auto">
+<table>
+  <thead><tr><th>instrução</th><th>lab (riscvmulti.sv)</th><th>slides (S0–S10)</th><th>monociclo</th></tr></thead>
+  <tbody>
+    <tr><td>lw</td><td>6</td><td>5 (S0 S1 S2 S3 S4)</td><td>1</td></tr>
+    <tr><td>sw</td><td>5</td><td>4 (S0 S1 S2 S5)</td><td>1</td></tr>
+    <tr><td>tipo R</td><td>4</td><td>4 (S0 S1 S6 S7)</td><td>1</td></tr>
+    <tr><td>tipo I (addi…)</td><td>4</td><td>4 (S0 S1 S8 S7)</td><td>1</td></tr>
+    <tr><td>jal</td><td>4</td><td>4 (S0 S1 S9 S7)</td><td>1</td></tr>
+    <tr><td>beq</td><td>4</td><td>3 (S0 S1 S10)</td><td>1</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Na prova, use a tabela da versão que a questão descreve. Se ela falar em S0–S10, IR, OldPC ou ALUOut, é a dos slides.</p>
+
+<h2 id="desempenho">5. Desempenho: CPI e tempo</h2>
+<p>O tempo de execução de um programa é</p>
+<p class="mono" style="text-align:center">tempo = (nº de instruções) × CPI × (período do clock)</p>
+<p>Exemplo com números inventados: um programa com 30% de lw, 10% de sw, 15% de desvios e 45% de instruções de ULA.</p>
+<ul>
+  <li>CPI na FSM dos slides = 0,30·5 + 0,10·4 + 0,15·3 + 0,45·4 = 1,5 + 0,4 + 0,45 + 1,8 = <b>4,15</b>.</li>
+  <li>CPI no lab = 0,30·6 + 0,10·5 + 0,60·4 = 1,8 + 0,5 + 2,4 = <b>4,7</b>.</li>
+  <li>Monociclo: CPI = 1, mas com um período bem mais longo.</li>
+</ul>
+<p>O multiciclo só ganha se o período cair mais do que o CPI sobe. Na prática ele é mais importante como ponte para o <a href="08-pipeline.html">pipeline</a>, que usa as mesmas etapas, mas com várias instruções ao mesmo tempo.</p>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc07-cycles,aoc07-state,aoc07-program,aoc07-slides,aoc07-address" lesson="aoc-07"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado: erros clássicos de prova</h2>
+  <ol>
+    <li><b>Misturar lab e slides.</b> lw tem 6 ciclos no lab e 5 nos slides; beq tem 4 no lab e 3 nos slides.</li>
+    <li><b>O load escreve rd em WAIT_DATA</b>, não em LOAD nem em EXECUTE. As outras instruções que escrevem rd fazem isso em EXECUTE.</li>
+    <li><b>O PC muda em EXECUTE</b> no lab (para todas as instruções), e em S0 nos slides (PC+4 já na busca). Por isso os slides precisam do OldPC.</li>
+    <li><b>MemWrite = 1 só em STORE</b> (ou S5). Se aparecer em outro estado, alguma coisa está errada.</li>
+    <li><b>CPI não é ciclos da instrução mais lenta.</b> É a média ponderada pela frequência de cada tipo de instrução.</li>
+    <li><b>“Multiciclo é sempre mais rápido.”</b> Não necessariamente: depende de quanto o período do clock diminui.</li>
+    <li><b>ebreak</b> no lab: em EXECUTE o PC <i>não</i> avança e o sinal <span class="mono">halt</span> vai a 1 (a simulação do lab termina; na placa, o processador fica buscando o mesmo ebreak). No simulador, o programa para ali.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

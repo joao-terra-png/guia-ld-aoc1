@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Números e a ULA — AOC1</title>
+<meta name="description" content="Como a ULA do processador é montada: ULA de 1 bit, ripple-carry, subtração com Bnegate, slt com Set e Less, sinal Zero e overflow, com simulador bit a bit.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/aoc.js"></script>
+<script defer src="../js/sims/alu-bits-sim.js"></script>
+<script defer src="../js/quiz/aoc.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-05">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 5</p>
+<h1>Números e a ULA <span class="en">arithmetic logic unit</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>A <dfn class="term">ULA <span class="en">ALU, arithmetic logic unit</span></dfn> faz as contas do processador: soma, subtração, AND, OR e comparação. A ideia desta lição é que ela é montada com peças já vistas em LD — portas, um <a href="../ld/09-somadores.html">somador completo</a> e um <a href="../ld/10-mux.html">multiplexador</a> — e um truque do <a href="../ld/08-complemento2.html">complemento de 2</a>. Primeiro se faz uma ULA de 1 bit; depois, 32 cópias lado a lado.</p>
+</section>
+
+<h2 id="revisao">1. Revisão rápida: C2 e overflow</h2>
+<p>Em complemento de 2 com n bits cabem os números de −2ⁿ⁻¹ a 2ⁿ⁻¹ − 1 (com 4 bits, de −8 a 7). A subtração vira soma: <span class="mono">a − b = a + (NOT b) + 1</span>.</p>
+<p>Há <dfn class="term">overflow <span class="en">overflow</span></dfn> quando o resultado certo não cabe. Na soma, isso só acontece com dois positivos que dão negativo ou dois negativos que dão positivo. O teste que o hardware usa: o <b>vai-um que entra</b> no bit de sinal é diferente do <b>vai-um que sai</b> dele (um XOR). No RISC-V, o overflow não gera exceção: o resultado simplesmente “dá a volta”.</p>
+
+<h2 id="ula1">2. A ULA de 1 bit</h2>
+<p>Ela recebe um bit de cada operando (a e b), o vai-um do bit anterior (CarryIn) e calcula <b>tudo ao mesmo tempo</b>:</p>
+<ul>
+  <li><span class="mono">a AND b</span> e <span class="mono">a OR b</span> com duas portas;</li>
+  <li><span class="mono">a + b + CarryIn</span> com um somador completo, que também gera CarryOut;</li>
+  <li>uma entrada extra, <b>Less</b>, usada pelo slt (seção 5).</li>
+</ul>
+<p>Um mux 4:1, controlado pelos 2 bits de <b>Operation</b>, escolhe qual delas sai: 00 = AND, 01 = OR, 10 = soma, 11 = Less. Esse é o princípio do caminho de dados inteiro: o hardware calcula em paralelo e o controle só escolhe.</p>
+
+<h2 id="ripple">3. ULA de 32 bits</h2>
+<p>Ponha 32 ULAs de 1 bit lado a lado e ligue o CarryOut de cada uma ao CarryIn da próxima. O somador resultante é o <dfn class="term">ripple-carry <span class="en">ripple-carry adder</span></dfn>. É simples, mas o bit 31 só fica certo depois que o vai-um atravessou os 31 bits anteriores: o atraso cresce com o número de bits. Esse é o <a href="../ld/16-tempo.html">caminho crítico</a> da ULA.</p>
+
+<h2 id="sub">4. Subtração com um sinal só</h2>
+<p>Para fazer <span class="mono">a + (NOT b) + 1</span> bastam duas coisas: um mux em cada ULA que escolhe entre b e NOT b (<b>Binvert</b>), e CarryIn = 1 na ULA do bit 0 (o “+1”). Como as duas sempre andam juntas, um único sinal, <b>Bnegate</b>, liga as duas.</p>
+
+<h2 id="slt">5. slt, Set e Less</h2>
+<p><span class="mono">slt rd, a, b</span> põe 1 em rd se a &lt; b (com sinal). A ULA calcula <span class="mono">a − b</span>: se der negativo, a &lt; b. O bit de sinal dessa subtração sai da ULA do bit 31 por uma saída chamada <b>Set</b> e entra no <b>Less</b> da ULA do bit 0. Os Less dos outros bits recebem 0. Com Operation = 11, o resultado é 000…001 ou 000…000.</p>
+<p><b>A pegadinha:</b> se a subtração der overflow, o bit de sinal está errado. Em 4 bits, −8 − 1 = −9 não cabe e o circuito produz 0111 (“positivo”), dizendo que −8 não é menor que 1. A correção é <span class="mono">Set = bit de sinal XOR overflow</span>.</p>
+
+<h2 id="zero">6. O sinal Zero</h2>
+<p>O <span class="mono">beq</span> precisa saber se a = b. A ULA subtrai e um <b>NOR</b> de todos os bits do resultado dá Zero = 1 só quando todos são 0.</p>
+
+<h2 id="simulador">7. Simulador</h2>
+<p>Clique nos bits de a e b e escolha a operação. Cada coluna é uma ULA de 1 bit; a linha destacada é a que o mux escolhe. Tente achar um caso em que o slt erra quando você desmarca a correção.</p>
+<alu-bits-sim bits="4" a="6" b="11" op="sub"></alu-bits-sim>
+
+<h2 id="controle">8. Tabelas de controle</h2>
+<div class="fig-row">
+<table>
+  <thead><tr><th>Operação</th><th>Bnegate</th><th>Operation</th></tr></thead>
+  <tbody class="mono"><tr><td>and</td><td>0</td><td>00</td></tr><tr><td>or</td><td>0</td><td>01</td></tr><tr><td>add</td><td>0</td><td>10</td></tr><tr><td>sub</td><td>1</td><td>10</td></tr><tr><td>slt</td><td>1</td><td>11</td></tr></tbody>
+</table>
+<table>
+  <thead><tr><th>ALUControl</th><th>Operação</th></tr></thead>
+  <tbody class="mono"><tr><td>000</td><td>add</td></tr><tr><td>001</td><td>sub</td></tr><tr><td>010</td><td>and</td></tr><tr><td>011</td><td>or</td></tr><tr><td>101</td><td>slt</td></tr></tbody>
+</table>
+</div>
+<p>A tabela da esquerda é a da ULA desenhada com portas (estilo Patterson &amp; Hennessy). A da direita é a da ULA do <a href="06-monociclo.html">monociclo</a> (Harris &amp; Harris), com um código de 3 bits. São só numerações diferentes para as mesmas operações: use a do contexto da questão.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: 6 − (−5) e 6 &lt; −5 em 4 bits</h2>
+  <p>a = 0110 (6), b = 1011 (−5). O que a ULA de 4 bits dá para sub e para slt?</p>
+  <ol class="steps">
+    <li><b>Controle do sub:</b> Bnegate = 1, Operation = 10. Cada ULA recebe NOT b = 0100, e a ULA0 recebe CarryIn = 1.</li>
+    <li><b>Soma bit a bit</b> (do bit 0 para o 3): 0+0+1 = 1, vai 0; 1+0+0 = 1, vai 0; 1+1+0 = 0, vai 1; 0+0+1 = 1, vai 0. Resultado <b>1011</b>.</li>
+    <li><b>Overflow:</b> no bit 3 entrou 1 e saiu 0 → diferentes → overflow = 1. De fato, 6 − (−5) = 11 não cabe em 4 bits; 1011 lido com sinal é −5.</li>
+    <li><b>slt:</b> mesma subtração, Operation = 11. O bit de sinal é 1 (diria “6 &lt; −5”, falso!). Com a correção, Set = 1 XOR 1 = <b>0</b>. Resultado 0000: 6 não é menor que −5. Correto.</li>
+    <li><b>Zero</b> = 0 nos dois casos, porque o resultado da subtração não é 0000. Confira tudo no simulador (já abre com esses valores).</li>
+  </ol>
+</section>
+
+<section class="box nota" id="atividade-avaliada">
+  <h2 id="pense">Pense antes: a ULA em Verilog</h2>
+  <p>A simulação <span class="mono">riscv-alu</span> e o lab <span class="mono">04-riscv-alu</span> pedem que <b>você</b> escreva a ULA em Verilog, e valem nota. Por isso esta página não mostra esse código. Antes de abrir o editor, responda no papel:</p>
+  <ol>
+    <li>Quais operações a sua ULA precisa fazer, e que código de controle escolhe cada uma no enunciado da atividade?</li>
+    <li>Como você escreve “a &lt; b com sinal” em Verilog? O que muda se os fios forem declarados sem sinal?</li>
+    <li>Como gerar o sinal Zero a partir do resultado, sem um <span class="mono">if</span> por bit?</li>
+    <li>O que a ULA deve fazer com um código de controle que não está na tabela?</li>
+  </ol>
+  <p>Depois, teste com casos que você calculou à mão, incluindo negativos e overflow. Se o professor perguntar por que cada linha está ali, você precisa saber responder.</p>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc05-ovf,aoc05-ctl,aoc05-alu" lesson="aoc-05"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Overflow ≠ vai-um final.</b> Em C2, o vai-um que sai do bit de sinal é descartado; overflow é CarryIn₃₁ ⊕ CarryOut₃₁. Para números sem sinal, aí sim o vai-um final indica estouro.</li>
+    <li><b>Positivo + negativo nunca dá overflow</b> na soma. Na subtração, pense em a + (−b).</li>
+    <li><b>Less só é ligado na ULA0.</b> As outras recebem 0; Set só existe na ULA do bit mais significativo.</li>
+    <li><b>Bnegate faz duas coisas</b>: inverte b em todas as ULAs e põe CarryIn = 1 na ULA0.</li>
+    <li><b>Zero usa NOR</b>, não AND: ele vale 1 quando nenhum bit do resultado é 1.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

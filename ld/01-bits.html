@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardware digital e bits — Lógica Digital</title>
+<meta name="description" content="Por que os circuitos são digitais, bits e bytes, ASCII, ASIC × FPGA e o fluxo de projeto com ferramentas CAD.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/sims/num-sim.js"></script>
+<script defer src="../js/quiz/ld-num.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-01">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 1</p>
+<h1>Hardware digital e bits <span class="en">digital hardware</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Celular, computador, micro-ondas e a placa de vídeo são feitos do mesmo material: <b>circuitos lógicos</b>, construídos com bilhões de transistores. Cada peça sozinha é simples. O difícil é organizar milhões delas sem errar — e é isso que a disciplina ensina: as peças, as regras para combiná-las e o método que a indústria usa para projetar sistemas grandes.</p>
+</section>
+
+<h2 id="digital">1. Por que “digital”?</h2>
+<p>Um fio pode ter qualquer tensão entre 0 V e a alimentação. Num circuito <dfn class="term">digital <span class="en">digital</span></dfn>, a gente combina usar só <b>dois níveis</b>: perto de 0 V significa <b>0</b>, perto da alimentação significa <b>1</b>. Os nomes variam — 0/1, baixo/alto (<span class="en">low/high</span>, L/H), falso/verdadeiro — mas a ideia é a mesma.</p>
+<p>Por que jogar fora todos os valores intermediários? Porque assim um ruído pequeno <b>não muda a informação</b>: 0,3 V ainda é claramente 0, e 3,1 V ainda é claramente 1. Num circuito analógico, cada pequena distorção se acumula; no digital, cada porta “limpa” o sinal de novo.</p>
+
+<figure>
+<svg viewBox="0 0 560 150" role="img" aria-label="Faixas de tensão: perto de 0 volt é o valor lógico 0, perto da alimentação é o valor lógico 1, e a faixa do meio é proibida. Um sinal com ruído continua sendo lido corretamente.">
+  <style>.t{font:13px var(--font);fill:var(--ink)}.m{font:12px var(--mono);fill:var(--muted)}.z0{fill:var(--sig0);opacity:.25}.z1{fill:var(--accent);opacity:.25}.zx{fill:var(--bad);opacity:.12}.sg{fill:none;stroke:var(--accent);stroke-width:2.2}</style>
+  <rect class="z1" x="60" y="10" width="480" height="38"/><rect class="zx" x="60" y="48" width="480" height="44"/><rect class="z0" x="60" y="92" width="480" height="38"/>
+  <text class="t" x="52" y="34" text-anchor="end">1</text><text class="t" x="52" y="74" text-anchor="end">?</text><text class="t" x="52" y="115" text-anchor="end">0</text>
+  <path class="sg" d="M60 112 l20 4 l20 -6 l20 5 l10 -3 L140 112 L150 30 l20 -4 l20 6 l20 -5 l20 4 l20 -3 L260 30 L270 110 l20 5 l20 -6 l20 4 L350 110 L360 28 l20 4 l20 -5 l20 6 l20 -3 l20 2 L460 30 L470 112 l20 4 l20 -5 L540 112"/>
+  <text class="m" x="300" y="146" text-anchor="middle">mesmo com ruído, cada trecho cai claramente na faixa do 0 ou na do 1</text>
+</svg>
+<figcaption>Dois níveis com uma faixa proibida no meio: o ruído não muda o valor lido.</figcaption>
+</figure>
+
+<p>Tudo o que um computador guarda — números, texto, imagem, som — vira sequências de 0s e 1s. Um sinal de áudio, por exemplo, é <b>amostrado</b> muitas vezes por segundo e cada amostra vira um número; para tocar, um conversor digital-analógico (D/A) reconstrói a onda.</p>
+
+<h2 id="bits">2. Bits, bytes e quantos valores cabem</h2>
+<dl class="terms">
+  <dt><dfn class="term">bit <span class="en">binary digit</span></dfn></dt><dd>um dígito binário: 0 ou 1.</dd>
+  <dt><dfn class="term">nibble <span class="en">nibble</span></dfn></dt><dd>4 bits (um dígito hexadecimal).</dd>
+  <dt><dfn class="term">byte <span class="en">byte</span></dfn></dt><dd>8 bits.</dd>
+  <dt><dfn class="term">LSB e MSB <span class="en">least / most significant bit</span></dfn></dt><dd>o bit mais à direita (menor peso) e o mais à esquerda (maior peso).</dd>
+</dl>
+<p>Cada bit a mais <b>dobra</b> o número de combinações: 1 bit → 2 valores, 2 bits → 4, 3 bits → 8 … <b>n bits → 2<sup>n</sup> valores</b>. Um byte tem 2<sup>8</sup> = 256 combinações; como número sem sinal, vai de 0 a 255.</p>
+
+<h2 id="ascii">3. Texto também é número: ASCII</h2>
+<p>O código <dfn class="term">ASCII <span class="en">American Standard Code for Information Interchange</span></dfn> usa 7 bits por caractere (128 símbolos): letras, dígitos, pontuação e caracteres de controle (como quebra de linha). Dois detalhes caem em prova:</p>
+<ul>
+  <li>Os dígitos '0' a '9' são <span class="mono">011 0000</span> a <span class="mono">011 1001</span>: os 4 bits de baixo são o próprio valor do dígito. O <b>caractere</b> '7' (55) não é o <b>número</b> 7.</li>
+  <li>As letras estão em ordem crescente (A = 65, B = 66…). Por isso ordenar texto vira comparar números.</li>
+</ul>
+<num-sim mode="ascii" value="Oi 2026!"></num-sim>
+
+<h2 id="tecnologias">4. Como um circuito vira objeto</h2>
+<p>Até os anos 60, circuitos eram montados com componentes soltos. Os <dfn class="term">circuitos integrados <span class="en">integrated circuits</span></dfn> colocaram muitos transistores num único chip, e a <dfn class="term">Lei de Moore <span class="en">Moore’s law</span></dfn> (1965) observou que o número de transistores por chip cresce exponencialmente. Hoje há três caminhos principais:</p>
+<table>
+  <thead><tr><th>tecnologia</th><th>como é</th><th>quando usar</th></tr></thead>
+  <tbody>
+    <tr><td><b>Chips padrão</b> <span class="en">standard chips</span></td><td>funções fixas (algumas portas, um contador…) ligadas numa placa</td><td>circuitos pequenos; muito usados até os anos 80, ocupam espaço</td></tr>
+    <tr><td><b>Dispositivos programáveis</b> (PLD, <b>FPGA</b>) <span class="en">field-programmable gate array</span></td><td>um chip pronto que você <b>configura</b> para virar quase qualquer circuito</td><td>protótipos, baixa e média escala, projetos que mudam — é a placa dos labs</td></tr>
+    <tr><td><b>ASIC</b> <span class="en">application-specific integrated circuit</span></td><td>chip feito sob medida para um circuito</td><td>grande escala: melhor desempenho e consumo, mas meses e muito dinheiro para fabricar</td></tr>
+  </tbody>
+</table>
+
+<h2 id="fluxo">5. O fluxo de projeto e as ferramentas CAD</h2>
+<p>Ninguém desenha milhões de portas à mão. As ferramentas <dfn class="term">CAD <span class="en">computer-aided design</span></dfn> automatizam o trabalho, em etapas:</p>
+<ol>
+  <li><b>Entrada do projeto</b> <span class="en">design entry</span>: você descreve o circuito, por esquemático (desenho de portas) ou, para circuitos grandes, numa <dfn class="term">linguagem de descrição de hardware <span class="en">HDL</span></dfn> como Verilog ou VHDL.</li>
+  <li><b>Síntese lógica</b> <span class="en">synthesis</span>: a ferramenta gera as portas e procura expressões equivalentes mais baratas.</li>
+  <li><b>Simulação funcional</b>: confere se o comportamento está certo, supondo portas sem atraso. Você dá as entradas e olha as formas de onda.</li>
+  <li><b>Projeto físico</b> <span class="en">place and route</span>: mapeia o circuito nos recursos reais do chip e liga tudo.</li>
+  <li><b>Simulação temporal</b> <span class="en">timing simulation</span>: agora com os atrasos de portas e fios. Se não atingir a velocidade pedida, volta-se a etapas anteriores.</li>
+  <li><b>Configuração ou fabricação</b>: grava-se a FPGA ou manda-se fabricar o chip.</li>
+</ol>
+<p>Em cada etapa, se algo der errado, volta-se para corrigir: o fluxo real tem vários laços de “reprojeto”. E por que estudar a teoria se a ferramenta faz tudo? Porque ela parte da <b>sua</b> descrição: uma descrição ruim gera circuito ruim, e sem os conceitos você não entende o que a ferramenta fez nem por que algo falhou.</p>
+<div class="box nota"><h3>Verilog e VHDL</h3><p>São as duas HDLs mais usadas. O Verilog (1983, padrão IEEE 1364, hoje parte do SystemVerilog) tem sintaxe parecida com C; o VHDL (1983, IEEE 1076) lembra Ada/Pascal. Esta disciplina usa Verilog — ele aparece a partir da <a href="07-verilog.html">lição 7</a>.</p></div>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Um sensor de temperatura entrega valores inteiros de 0 a 1000. Quantos bits são necessários? E se cada leitura for enviada como texto ASCII (“1000”)?</p>
+  <ol class="steps">
+    <li><b>Como número.</b> Precisamos de 1001 valores. 2<sup>9</sup> = 512 não basta; 2<sup>10</sup> = 1024 basta. São <b>10 bits</b>.</li>
+    <li><b>Como texto.</b> “1000” tem 4 caracteres; cada um ocupa 7 bits em ASCII (na prática, um byte). São 4 × 8 = <b>32 bits</b>.</li>
+    <li><b>Conclusão.</b> O mesmo valor ocupa 10 ou 32 bits dependendo da representação. Escolher a representação é parte do projeto.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld01-count,ld01-ascii,ld01-cad,ld01-tech" lesson="ld-01"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>n bits dão 2<sup>n</sup> valores</b>, não 2n. 8 bits = 256 valores, não 16.</li>
+    <li><b>O maior valor é 2<sup>n</sup> − 1</b>, porque o zero também conta.</li>
+    <li><b>Caractere ≠ número.</b> '5' em ASCII é 53 (<span class="mono">011 0101</span>), não 5.</li>
+    <li><b>Simulação funcional não vê atrasos.</b> Um circuito pode passar nela e falhar na simulação temporal ou na placa.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISA e modelos de computador — AOC1</title>
+<meta name="description" content="O que é uma ISA, Von Neumann × Harvard, modelos de pilha, acumulador e load-store, e os modos de endereçamento, com simulador.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/aoc.js"></script>
+<script defer src="../js/sims/aoc-basic.js"></script>
+<script defer src="../js/quiz/aoc.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-01">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 1</p>
+<h1>ISA e modelos de computador <span class="en">instruction set architecture</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Um compilador gera o mesmo programa para processadores muito diferentes por dentro. Isso funciona porque existe um acordo entre o software e o hardware: a <dfn class="term">ISA <span class="en">instruction set architecture</span></dfn>. Ela diz <b>quais</b> instruções existem e o que cada uma faz; não diz <b>como</b> o circuito as executa. Esta lição apresenta esse acordo e as escolhas básicas de qualquer ISA: onde ficam instruções e dados, onde ficam os operandos e como uma instrução aponta para um dado.</p>
+</section>
+
+<h2 id="isa">1. ISA × organização</h2>
+<p>Pense na ISA como a <b>interface de uma função</b>: o nome, os parâmetros e o que ela devolve. A implementação pode mudar à vontade sem quebrar quem chama. No processador, a implementação é a <dfn class="term">organização <span class="en">microarchitecture</span></dfn>.</p>
+<table>
+  <thead><tr><th>Faz parte da ISA (visível ao programador)</th><th>Faz parte da organização (escondido)</th></tr></thead>
+  <tbody>
+    <tr><td>as instruções e seus formatos em bits</td><td>quantos ciclos cada instrução leva</td></tr>
+    <tr><td>quantos registradores existem e seus nomes</td><td>se há pipeline, e com quantos estágios</td></tr>
+    <tr><td>como a memória é endereçada (bytes, alinhamento, endianness)</td><td>tamanho e organização das caches</td></tr>
+    <tr><td>os modos de endereçamento</td><td>a frequência do clock</td></tr>
+  </tbody>
+</table>
+<p>Esta disciplina mostra isso na prática: o mesmo programa RISC-V roda no <a href="06-monociclo.html">monociclo</a>, no <a href="07-multiciclo.html">multiciclo</a> e no <a href="08-pipeline.html">pipeline</a>. Os três implementam a mesma ISA (RV32I) com organizações diferentes.</p>
+
+<h2 id="vonneumann">2. Von Neumann × Harvard</h2>
+<p>Na <dfn class="term">arquitetura de Von Neumann <span class="en">Von Neumann architecture</span></dfn>, programa e dados moram na <b>mesma memória</b>. A memória não sabe o que cada byte significa; ela só guarda bytes em endereços. As instruções são executadas em sequência, a não ser que um desvio mude o caminho.</p>
+<p>Na <dfn class="term">arquitetura Harvard <span class="en">Harvard architecture</span></dfn>, há uma memória de instruções e outra de dados, com caminhos separados. Assim dá para buscar uma instrução e ler um dado <b>no mesmo ciclo</b>.</p>
+<figure>
+<svg viewBox="0 0 560 150" role="img" aria-label="Von Neumann: CPU ligada a uma memória única. Harvard: CPU ligada a duas memórias.">
+  <g font-size="13" text-anchor="middle" fill="currentColor">
+    <rect x="70" y="10" width="120" height="36" rx="6" fill="none" stroke="currentColor"/><text x="130" y="33">CPU</text>
+    <line x1="130" y1="46" x2="130" y2="88" stroke="currentColor"/>
+    <rect x="50" y="88" width="160" height="46" rx="6" fill="none" stroke="currentColor"/><text x="130" y="108">memória única</text><text x="130" y="125" font-size="11">instruções + dados</text>
+    <text x="130" y="148" font-size="12" font-weight="700">Von Neumann</text>
+    <rect x="370" y="10" width="120" height="36" rx="6" fill="none" stroke="currentColor"/><text x="430" y="33">CPU</text>
+    <line x1="400" y1="46" x2="360" y2="88" stroke="currentColor"/><line x1="460" y1="46" x2="500" y2="88" stroke="currentColor"/>
+    <rect x="300" y="88" width="120" height="46" rx="6" fill="none" stroke="currentColor"/><text x="360" y="108">memória de</text><text x="360" y="125">instruções</text>
+    <rect x="440" y="88" width="110" height="46" rx="6" fill="none" stroke="currentColor"/><text x="495" y="108">memória de</text><text x="495" y="125">dados</text>
+    <text x="430" y="148" font-size="12" font-weight="700">Harvard</text>
+  </g>
+</svg>
+<figcaption>Von Neumann tem um caminho só; Harvard tem dois e pode usar os dois ao mesmo tempo.</figcaption>
+</figure>
+<p>As duas aparecem na disciplina. O <a href="06-monociclo.html">monociclo</a> é Harvard, porque num único ciclo ele busca a instrução e lê ou escreve um dado. O <a href="07-multiciclo.html">multiciclo do lab</a> usa <b>uma só</b> memória (Von Neumann) e por isso separa a busca da instrução e o acesso ao dado em ciclos diferentes.</p>
+
+<h2 id="modelos">3. Onde ficam os operandos</h2>
+<p>Uma ISA também decide de onde vêm os operandos de uma conta. Há quatro modelos clássicos. Para comparar, veja a mesma conta, <span class="mono">D = A + B − C</span>, com A, B, C e D na memória:</p>
+<div class="fig-row">
+<table>
+  <thead><tr><th>Modelo</th><th>Código</th><th>Ideia</th></tr></thead>
+  <tbody class="small">
+    <tr><td><b>Pilha</b> <span class="en">stack</span></td><td class="mono">PUSH A<br>PUSH B<br>ADD<br>PUSH C<br>SUB<br>POP D</td><td>As contas usam sempre o topo da pilha: ADD tira dois valores e empilha a soma. As instruções de conta nem têm operandos.</td></tr>
+    <tr><td><b>Acumulador</b> <span class="en">accumulator</span></td><td class="mono">LOAD A<br>ADD B<br>SUB C<br>STORE D</td><td>Um registrador especial, o acumulador, é sempre um operando e o destino.</td></tr>
+    <tr><td><b>Registrador-memória</b> <span class="en">register-memory</span></td><td class="mono">LOAD R1, A<br>ADD R1, B<br>SUB R1, C<br>STORE R1, D</td><td>Um operando vem de um registrador e o outro pode vir direto da memória.</td></tr>
+    <tr><td><b>Registrador-registrador</b> <span class="en">load-store</span></td><td class="mono">lw t0, A<br>lw t1, B<br>lw t2, C<br>add t0, t0, t1<br>sub t0, t0, t2<br>sw t0, D</td><td>Contas só entre registradores. A memória só é acessada por load e store. É o modelo do RISC-V.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>O load-store usa mais instruções, mas cada uma é simples e do mesmo tamanho. Isso deixa o hardware mais regular e facilita o pipeline. Por isso as ISAs modernas (RISC-V, ARM) seguem esse modelo.</p>
+
+<h2 id="modos">4. Modos de endereçamento</h2>
+<p>O <dfn class="term">modo de endereçamento <span class="en">addressing mode</span></dfn> é a forma como a instrução diz onde está o dado. Escolha um modo no simulador e veja quais registradores e posições de memória são usados. A instrução é sempre <span class="mono">LOAD R5, …</span> (uma ISA fictícia, para mostrar todos os modos).</p>
+<addr-sim></addr-sim>
+<table>
+  <thead><tr><th>Modo</th><th>Onde está o dado</th><th>Acessos para buscar o dado</th></tr></thead>
+  <tbody>
+    <tr><td>imediato</td><td>dentro da própria instrução</td><td>0</td></tr>
+    <tr><td>registrador</td><td>num registrador</td><td>0</td></tr>
+    <tr><td>direto (absoluto)</td><td>no endereço escrito na instrução</td><td>1</td></tr>
+    <tr><td>indireto por registrador</td><td>no endereço que está no registrador: Mem[R]</td><td>1</td></tr>
+    <tr><td>indireto duplo (à memória)</td><td>a memória guarda o endereço do dado: Mem[Mem[R]]</td><td>2</td></tr>
+    <tr><td>base + deslocamento</td><td>Mem[R + constante]</td><td>1</td></tr>
+    <tr><td>relativo ao PC</td><td>não busca dado: calcula o destino de um desvio (PC + deslocamento)</td><td>—</td></tr>
+  </tbody>
+</table>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: os modos do RISC-V</h2>
+  <p>Que modos aparecem neste trecho, e como o RISC-V faz um acesso indireto duplo?</p>
+  <pre class="mono">addi t0, t0, 1      # (a)
+add  t1, t0, a2     # (b)
+lw   a0, 12(sp)     # (c)
+bne  t0, a1, volta  # (d)</pre>
+  <ol class="steps">
+    <li><b>(a)</b> t0 é registrador; o 1 é <b>imediato</b> (está nos bits da instrução).</li>
+    <li><b>(b)</b> só <b>registradores</b>.</li>
+    <li><b>(c)</b> <b>base + deslocamento</b>: endereço = sp + 12. Com deslocamento 0 (<span class="mono">lw a0, 0(t2)</span>) ele vira o indireto por registrador.</li>
+    <li><b>(d)</b> t0 e a1 são registradores; o destino do desvio é <b>relativo ao PC</b>: o montador guarda a distância até <span class="mono">volta</span>, não o endereço.</li>
+    <li><b>Indireto duplo e direto não existem</b> no RISC-V. Mem[Mem[t2]] vira dois loads: <span class="mono">lw t3, 0(t2)</span> e depois <span class="mono">lw t3, 0(t3)</span>. Para um endereço fixo, carrega-se o endereço num registrador (<span class="mono">la t2, rotulo</span>) e usa-se base + deslocamento.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc01-mode,aoc01-acc,aoc01-isa" lesson="aoc-01"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Indireto por registrador × indireto duplo.</b> No primeiro, o registrador aponta para o dado (1 acesso). No segundo, ele aponta para um lugar que guarda <i>outro endereço</i> (2 acessos).</li>
+    <li><b>Imediato não é endereço.</b> Em <span class="mono">LOAD R5, #12</span> o dado é o próprio 12; em <span class="mono">LOAD R5, [12]</span> o dado está no endereço 12.</li>
+    <li><b>Relativo ao PC não busca dado.</b> Ele calcula para onde o programa vai.</li>
+    <li><b>Harvard é sobre memórias separadas</b> para instruções e dados, não sobre ter cache ou mais de um banco de memória.</li>
+    <li><b>ISA não é processador.</b> “RISC-V” é a ISA; monociclo, multiciclo e pipeline são organizações que a implementam.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

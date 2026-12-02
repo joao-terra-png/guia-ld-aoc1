@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Números com sinal e complemento de 2 — Lógica Digital</title>
+<meta name="description" content="Sinal-magnitude, complemento de 1 e complemento de 2; subtração com o somador, overflow e extensão de sinal, com simuladores.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/sims/num-sim.js"></script>
+<script defer src="../js/sims/adder-sim.js"></script>
+<script defer src="../js/quiz/ld-num.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-08">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 8</p>
+<h1>Números com sinal e complemento de 2 <span class="en">two’s complement</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Só existem 0s e 1s — não há um fio para o sinal de menos. Precisamos de uma <b>convenção</b> para escrever negativos. A escolhida por praticamente todo processador é o <dfn class="term">complemento de 2 <span class="en">two’s complement</span></dfn>, por um motivo prático: com ela, <b>o mesmo somador</b> soma e subtrai números com ou sem sinal, sem nenhuma lógica extra.</p>
+</section>
+
+<h2 id="tres">1. Três ideias para o sinal</h2>
+<p>Em todas, o bit mais à esquerda (MSB) indica o sinal: 0 = positivo, 1 = negativo. Os positivos são iguais nas três; muda o jeito de escrever o negativo. Com 4 bits, −5:</p>
+<table>
+  <thead><tr><th>representação</th><th>como fazer −P</th><th>−5</th><th>problema</th></tr></thead>
+  <tbody>
+    <tr><td><dfn class="term">sinal-magnitude <span class="en">sign-magnitude</span></dfn></td><td>troca só o bit de sinal</td><td class="mono">1101</td><td>dois zeros (0000 e 1000); somar exige comparar sinais</td></tr>
+    <tr><td><dfn class="term">complemento de 1 <span class="en">one’s complement</span></dfn></td><td>inverte todos os bits: (2<sup>n</sup> − 1) − P</td><td class="mono">1010</td><td>dois zeros (0000 e 1111); a soma precisa de um ajuste</td></tr>
+    <tr><td><b>complemento de 2</b></td><td>inverte e soma 1: 2<sup>n</sup> − P</td><td class="mono">1011</td><td>nenhum: um só zero e a soma comum funciona</td></tr>
+  </tbody>
+</table>
+
+<h2 id="simulador">2. Simulador: os mesmos bits, quatro leituras</h2>
+<p>Ligue bits e compare as leituras. Use <b>Negar (C2)</b> para ver “inverte e soma 1” e <b>Estender o sinal</b> para passar de 4 para 8 bits. No círculo, somar 1 é andar uma casa no sentido horário.</p>
+<num-sim mode="signed" bits="4" value="-5"></num-sim>
+
+<h2 id="c2">3. Complemento de 2 por dentro</h2>
+<p>Há uma leitura simples: em C2 com n bits, <b>o MSB pesa −2<sup>n−1</sup></b> e os outros bits pesam o normal. Em 4 bits: <span class="mono">1011 = −8 + 0 + 2 + 1 = −5</span>. Daí saem as propriedades:</p>
+<ul>
+  <li><b>Faixa:</b> de −2<sup>n−1</sup> a 2<sup>n−1</sup> − 1. Em 4 bits, −8 a +7; em 8 bits, −128 a +127. É assimétrica: −8 existe, +8 não.</li>
+  <li><b>−1 é tudo 1</b> (<span class="mono">1111</span>), e o menor número é 1 seguido de zeros (<span class="mono">1000</span>).</li>
+  <li><b>Para negar:</b> inverta todos os bits e some 1. Atalho: da direita para a esquerda, copie os bits até o primeiro 1 (inclusive) e inverta o resto. <span class="mono">0110 → 1010</span>.</li>
+</ul>
+
+<h2 id="soma">4. Somar e subtrair com o mesmo circuito</h2>
+<p>Em C2, some os padrões de bits <b>como se fossem sem sinal</b> e descarte o carry que sobra à esquerda. O resultado já sai certo, com sinal:</p>
+<p class="mono" style="text-align:center">0011 (+3) + 1110 (−2) = 1 0001 → descarta o carry → 0001 (+1) ✓</p>
+<p>Subtrair é somar o negativo: <span class="mono">X − Y = X + Y' + 1</span>. No circuito, um <dfn class="term">somador/subtrator <span class="en">adder/subtractor</span></dfn> usa uma porta XOR em cada bit de Y (que inverte Y quando Sub = 1) e liga o mesmo Sub no carry inicial c<sub>0</sub>, que faz o “+1”.</p>
+<adder-sim bits="4" mode="addsub" x="0110" y="0011"></adder-sim>
+
+<h2 id="overflow">5. Overflow: quando o resultado não cabe</h2>
+<p>Com 4 bits, 6 + 3 = 9 não cabe em −8..+7: o resultado <span class="mono">1001</span> seria lido como −7. Isso é <dfn class="term">overflow <span class="en">overflow</span></dfn>. Duas formas de detectar:</p>
+<ul>
+  <li><b>Pelos sinais:</b> dois positivos deram negativo, ou dois negativos deram positivo. Somar números de sinais <b>opostos</b> nunca dá overflow.</li>
+  <li><b>Pelos carries:</b> <span class="mono">V = c<sub>n</sub> ⊕ c<sub>n−1</sub></span> — o carry que entra no bit de sinal é diferente do que sai dele. É assim que o hardware faz.</li>
+</ul>
+<div class="box nota"><h3>Carry não é overflow</h3><p>O carry de saída (c<sub>n</sub>) indica que um resultado <b>sem sinal</b> não coube. O overflow (V) indica o mesmo para números <b>com sinal</b>. São perguntas diferentes sobre os mesmos bits: <span class="mono">1111 + 0001</span> tem carry (15 + 1 = 16 não cabe) e não tem overflow (−1 + 1 = 0 está certo).</p></div>
+
+<h2 id="extensao">6. Extensão de sinal</h2>
+<p>Para usar um número de 4 bits num circuito de 8 bits, <b>repita o bit de sinal</b> à esquerda: <span class="mono">1011 (−5) → 1111 1011 (−5)</span>. Completar com zeros daria <span class="mono">0000 1011 = +11</span>. Em Verilog, a replicação faz isso: <code>{{4{b[3]}}, b}</code>.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Em 8 bits: represente −45 em C2, calcule 100 + (−45) e depois 100 + 45.</p>
+  <ol class="steps">
+    <li><b>+45</b> = 32 + 8 + 4 + 1 = <span class="mono">0010 1101</span>.</li>
+    <li><b>−45:</b> inverte → <span class="mono">1101 0010</span>; soma 1 → <span class="mono">1101 0011</span>. Conferindo pelos pesos: −128 + 64 + 16 + 2 + 1 = −45. ✓</li>
+    <li><b>100 + (−45):</b> <span class="mono">0110 0100 + 1101 0011 = 1 0011 0111</span>. Descarta o carry: <span class="mono">0011 0111</span> = 55. ✓ Sinais opostos: overflow impossível.</li>
+    <li><b>100 + 45:</b> <span class="mono">0110 0100 + 0010 1101 = 1001 0001</span>. Dois positivos deram MSB = 1: <b>overflow</b>. De fato, 145 &gt; 127. Pelos carries: c<sub>8</sub> = 0 e c<sub>7</sub> = 1, então V = 1.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld08-enc,ld08-dec,ld08-ovf,ld08-rep,ld08-ext" lesson="ld-08"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Inverter não basta.</b> Só inverter é complemento de 1; o C2 precisa do +1.</li>
+    <li><b>Faixa assimétrica.</b> Em n bits vai de −2<sup>n−1</sup> a 2<sup>n−1</sup> − 1. Negar o menor número dá ele mesmo.</li>
+    <li><b>Carry ≠ overflow.</b> Para números com sinal, olhe V = c<sub>n</sub> ⊕ c<sub>n−1</sub>.</li>
+    <li><b>Extensão com zeros</b> estraga números negativos. Repita o MSB.</li>
+    <li><b>Os bits não dizem a representação.</b> <span class="mono">1011</span> é 11, −3, −4 ou −5 conforme a convenção combinada.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

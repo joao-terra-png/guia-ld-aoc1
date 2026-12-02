@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Endianness e alinhamento — AOC1</title>
+<meta name="description" content="Como números de vários bytes vão para a memória: little-endian × big-endian, lb/lh/lw, alinhamento e padding em structs, com simuladores.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/aoc.js"></script>
+<script defer src="../js/sims/aoc-basic.js"></script>
+<script defer src="../js/quiz/aoc.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-02">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 2</p>
+<h1>Endianness e alinhamento <span class="en">endianness and alignment</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>A memória do RISC-V é uma fila de <b>bytes</b>, cada um com seu endereço. Mas um <span class="mono">int</span> tem 4 bytes. Duas perguntas aparecem na hora: em que <b>ordem</b> esses 4 bytes vão para a memória, e em que <b>endereços</b> eles podem começar. As respostas explicam dumps de memória, a diferença entre <span class="mono">lb</span> e <span class="mono">lw</span> e por que uma struct em C ocupa mais bytes do que a soma dos campos.</p>
+</section>
+
+<h2 id="bytes">1. Memória endereçada por byte</h2>
+<p>Cada endereço guarda 8 bits. Uma <dfn class="term">palavra <span class="en">word</span></dfn> do RV32I tem 32 bits = 4 bytes, então palavras consecutivas estão a 4 endereços de distância: 0x100, 0x104, 0x108… É por isso que, para andar num vetor de int, o índice é multiplicado por 4 (<span class="mono">endereço = base + 4·i</span>).</p>
+
+<h2 id="endian">2. Little-endian × big-endian</h2>
+<p>O número 0x1A2B3C4D tem um byte <b>mais significativo</b> (0x1A, o da esquerda) e um <b>menos significativo</b> (0x4D, o da direita). A <dfn class="term">ordenação de bytes <span class="en">endianness</span></dfn> decide qual deles fica no menor endereço:</p>
+<ul>
+  <li><b>Little-endian</b>: o byte <b>menos</b> significativo fica no menor endereço. É o que o RISC-V (e o x86) usam.</li>
+  <li><b>Big-endian</b>: o byte <b>mais</b> significativo fica no menor endereço, na mesma ordem em que escrevemos o número.</li>
+</ul>
+<endian-sim value="1A2B3C4D" addr="100"></endian-sim>
+<p>Truque: em little-endian, os bytes <b>de cada variável</b> aparecem invertidos em relação ao papel. A ordem <b>entre</b> variáveis diferentes não muda: a primeira declarada continua no menor endereço.</p>
+
+<h2 id="loads">3. Lendo pedaços: lb, lh, lw</h2>
+<p>Com 0x1A2B3C4D guardado em 0x100 (little-endian), cada load pega um pedaço diferente:</p>
+<table>
+  <thead><tr><th>Instrução</th><th>Lê</th><th>Resultado em rd</th></tr></thead>
+  <tbody class="mono">
+    <tr><td>lw t0, 0x100(zero)</td><td>4 bytes</td><td>0x1A2B3C4D</td></tr>
+    <tr><td>lhu t0, 0x100(zero)</td><td>bytes 0x100–0x101</td><td>0x00003C4D</td></tr>
+    <tr><td>lbu t0, 0x100(zero)</td><td>byte 0x100</td><td>0x0000004D</td></tr>
+    <tr><td>lbu t0, 0x103(zero)</td><td>byte 0x103</td><td>0x0000001A</td></tr>
+  </tbody>
+</table>
+<p>As versões sem <span class="mono">u</span> (<span class="mono">lb</span>, <span class="mono">lh</span>) <b>estendem o sinal</b>: se o bit mais alto do pedaço for 1, o resto do registrador vira 1. Se o byte fosse 0x9E, <span class="mono">lbu</span> daria 158 e <span class="mono">lb</span> daria −98 (0xFFFFFF9E). Os stores <span class="mono">sb</span>/<span class="mono">sh</span> fazem o contrário: gravam só o byte (ou os 2 bytes) de baixo de rs2 e deixam o resto da palavra como estava.</p>
+
+<h2 id="alinhamento">4. Alinhamento</h2>
+<p>Numa memória <dfn class="term">alinhada <span class="en">aligned</span></dfn>, cada dado começa num endereço múltiplo do próprio tamanho:</p>
+<ul>
+  <li><span class="mono">char</span> (1 byte): qualquer endereço;</li>
+  <li><span class="mono">short</span> (2 bytes): endereço par;</li>
+  <li><span class="mono">int</span> e <span class="mono">float</span> (4 bytes): múltiplo de 4;</li>
+  <li><span class="mono">double</span> (8 bytes): múltiplo de 8.</li>
+</ul>
+<p>O motivo é de hardware: a memória entrega uma palavra inteira por acesso, sempre a partir de um múltiplo de 4. Um int que começasse em 0x102 ficaria metade numa palavra e metade na outra, e precisaria de dois acessos. Por isso a memória do processador é indexada por <span class="mono">endereço[31:2]</span>, e os 2 bits de baixo só dizem qual byte dentro da palavra.</p>
+<p>Para respeitar o alinhamento, o compilador insere bytes vazios entre os campos: o <dfn class="term">preenchimento <span class="en">padding</span></dfn>.</p>
+<struct-sim></struct-sim>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: três variáveis a partir de 0x201</h2>
+  <p>Um programa guarda, nesta ordem, <span class="mono">char c = 0x41</span>, <span class="mono">short s = 0x1234</span> e <span class="mono">int i = 0x0A0B0C0D</span>, começando no endereço 0x201, numa máquina little-endian. Mostre os bytes sem e com alinhamento.</p>
+  <ol class="steps">
+    <li><b>Bytes de cada variável em little-endian:</b> c → 41; s → 34 12; i → 0D 0C 0B 0A.</li>
+    <li><b>Sem alinhamento</b>, tudo colado: 0x201: 41 · 0x202: 34 · 0x203: 12 · 0x204: 0D · 0x205: 0C · 0x206: 0B · 0x207: 0A. Ocupa 7 bytes.</li>
+    <li><b>Com alinhamento:</b> c fica em 0x201. O short precisa de endereço par: 0x202 está livre, então s ocupa 0x202–0x203. O int precisa de múltiplo de 4: 0x204 serve. Resultado igual ao anterior, sem padding! A ordem das declarações ajudou.</li>
+    <li><b>Agora troque a ordem</b> para s, c, i, ainda a partir de 0x201. O short não pode ficar em 0x201: há 1 byte de padding e s vai para 0x202–0x203. c fica em 0x204. O int não pode começar em 0x205: mais 3 bytes de padding, e i ocupa 0x208–0x20B. Agora são 4 bytes de padding.</li>
+    <li><b>Conclusão:</b> o padding depende da ordem dos campos e do endereço inicial. Declarar do maior para o menor costuma eliminar o padding interno. Confira no simulador de struct, com o botão “Ordenar”.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc02-byte,aoc02-sizeof,aoc02-align" lesson="aoc-02"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Endianness não inverte bits</b>, nem dígitos hexa soltos: inverte a ordem dos <b>bytes</b>. 0x1A2B vira 2B 1A, não B2 A1.</li>
+    <li><b>Só vale dentro de cada dado.</b> Um vetor de chars (um texto) fica na mesma ordem nas duas máquinas, porque cada char tem 1 byte.</li>
+    <li><b>lb × lbu.</b> O byte 0x9E vira −98 com lb e 158 com lbu.</li>
+    <li><b>O sizeof de uma struct</b> também arredonda o fim para múltiplo do maior alinhamento, para que um vetor de structs continue alinhado.</li>
+    <li><b>O endereço inicial importa.</b> Se a questão disser que os dados começam em 0x0001, o primeiro short alinhado não pode ficar ali.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

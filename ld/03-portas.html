@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portas lógicas — Lógica Digital</title>
+<meta name="description" content="AND, OR, NOT, NAND, NOR, XOR e XNOR: chaves, tabelas-verdade, análise de circuitos e portas universais, com simulador.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/boolmin.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/sims/gate-sim.js"></script>
+<script defer src="../js/sims/logic-sim.js"></script>
+<script defer src="../js/quiz/ld-comb.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-03">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 3</p>
+<h1>Portas lógicas <span class="en">logic gates</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Uma <dfn class="term">função lógica <span class="en">logic function</span></dfn> recebe entradas de 0 e 1 e devolve 0 ou 1. Toda função, por mais complicada, pode ser montada com só três operações: <b>AND</b>, <b>OR</b> e <b>NOT</b>. As <dfn class="term">portas lógicas <span class="en">logic gates</span></dfn> são essas operações feitas com transistores; um circuito lógico é uma rede de portas.</p>
+</section>
+
+<h2 id="chaves">1. A intuição das chaves</h2>
+<p>Pense numa lâmpada ligada a chaves: chave fechada = 1, aberta = 0; lâmpada acesa = 1.</p>
+<figure>
+<svg viewBox="0 0 560 130" role="img" aria-label="Duas chaves em série acendem a lâmpada só se as duas estiverem fechadas: é o AND. Duas chaves em paralelo acendem se qualquer uma estiver fechada: é o OR.">
+  <style>.w{fill:none;stroke:var(--ink);stroke-width:2}.t{font:13px var(--font);fill:var(--ink)}.m{font:13px var(--mono);fill:var(--accent);font-weight:700}.lamp{fill:var(--warn-soft);stroke:var(--warn);stroke-width:2}</style>
+  <g transform="translate(10,20)">
+    <text class="t" x="0" y="0">em série</text>
+    <path class="w" d="M0 40 H40 l30 -14 M75 40 H110 l30 -14 M145 40 H190"/><circle class="lamp" cx="205" cy="40" r="14"/><path class="w" d="M219 40 H240"/>
+    <text class="t" x="55" y="62" text-anchor="middle">x</text><text class="t" x="125" y="62" text-anchor="middle">y</text>
+    <text class="m" x="120" y="92" text-anchor="middle">L = x · y (AND)</text>
+  </g>
+  <g transform="translate(300,20)">
+    <text class="t" x="0" y="0">em paralelo</text>
+    <path class="w" d="M0 50 H30 V25 H60 l30 -14 M95 25 H130 V50 M30 50 V75 H60 l30 -14 M95 75 H130 V50 H180"/><circle class="lamp" cx="195" cy="50" r="14"/><path class="w" d="M209 50 H230"/>
+    <text class="t" x="75" y="44" text-anchor="middle">x</text><text class="t" x="75" y="94" text-anchor="middle">y</text>
+    <text class="m" x="115" y="108" text-anchor="middle">L = x + y (OR)</text>
+  </g>
+</svg>
+<figcaption>Série é AND: precisa de todas. Paralelo é OR: basta uma.</figcaption>
+</figure>
+<p>O NOT é uma chave que, quando fechada, <b>desvia</b> a corrente da lâmpada: L = x'. Combinando série e paralelo, por exemplo <span class="mono">L = (x<sub>1</sub> + x<sub>2</sub>)·x<sub>3</sub></span>, já dá para descrever regras como “acende se (a porta 1 <b>ou</b> a porta 2 estiver aberta) <b>e</b> o alarme estiver ligado”.</p>
+
+<h2 id="tabela">2. Tabela-verdade</h2>
+<p>A <dfn class="term">tabela-verdade <span class="en">truth table</span></dfn> lista a saída para <b>todas</b> as combinações de entrada: com n entradas, 2<sup>n</sup> linhas. Ela define a função sem ambiguidade e serve para provar que dois circuitos fazem a mesma coisa. As linhas seguem a contagem binária (000, 001, 010…).</p>
+<p>Notação usada aqui: <span class="mono">x'</span> é NOT, <span class="mono">x·y</span> ou <span class="mono">xy</span> é AND, <span class="mono">x + y</span> é OR, <span class="mono">x ⊕ y</span> é XOR. A precedência é <b>NOT → AND → OR</b>: <span class="mono">x + y·z'</span> significa <span class="mono">x + (y·(z'))</span>.</p>
+
+<h2 id="portas">3. As sete portas</h2>
+<p>Mude as entradas e veja todas as portas responderem ao mesmo tempo. Clique numa porta para ver a tabela-verdade dela.</p>
+<gate-sim></gate-sim>
+<table>
+  <thead><tr><th>porta</th><th>expressão</th><th>saída = 1 quando…</th></tr></thead>
+  <tbody>
+    <tr><td>AND</td><td class="mono">xy</td><td>todas as entradas são 1</td></tr>
+    <tr><td>OR</td><td class="mono">x + y</td><td>pelo menos uma entrada é 1</td></tr>
+    <tr><td>NOT</td><td class="mono">x'</td><td>a entrada é 0</td></tr>
+    <tr><td>NAND</td><td class="mono">(xy)'</td><td>nem todas as entradas são 1</td></tr>
+    <tr><td>NOR</td><td class="mono">(x + y)'</td><td>todas as entradas são 0</td></tr>
+    <tr><td>XOR</td><td class="mono">x ⊕ y = x'y + xy'</td><td>as entradas são diferentes (com n entradas: número ímpar de 1s)</td></tr>
+    <tr><td>XNOR</td><td class="mono">(x ⊕ y)'</td><td>as entradas são iguais</td></tr>
+  </tbody>
+</table>
+<p>O XOR aparece muito: duas chaves que controlam a mesma lâmpada (uma em cada ponta do corredor) fazem um XOR — mudar qualquer uma inverte a luz. E somar dois bits dá soma <span class="mono">x ⊕ y</span> com vai-um <span class="mono">x·y</span> (o <a href="09-somadores.html">meio somador</a>).</p>
+
+<h2 id="analise">4. Analisar um circuito</h2>
+<p>Para descobrir o que um circuito faz, <b>ande das entradas para a saída</b>, dando nome a cada fio interno e escrevendo a expressão (ou a coluna da tabela) de cada um. Exemplo:</p>
+<figure>
+<svg viewBox="0 0 520 150" role="img" aria-label="Circuito: x1 e x2 entram num AND, que gera A. x2 passa por um NOT e entra com x3 num AND, que gera B. A e B entram num OR, que gera f.">
+  <style>.w2{fill:none;stroke:var(--ink);stroke-width:1.8}.g{fill:var(--surface);stroke:var(--ink);stroke-width:1.8}.t2{font:13px var(--mono);fill:var(--ink)}.n{font:12px var(--mono);fill:var(--accent);font-weight:700}</style>
+  <text class="t2" x="8" y="34">x1</text><text class="t2" x="8" y="64">x2</text><text class="t2" x="8" y="124">x3</text>
+  <path class="w2" d="M30 30 H170 M30 60 H90 V50 H170 M90 60 V100 H110"/>
+  <path class="g" d="M110 90 L140 100 L110 110 Z"/><circle class="g" cx="144" cy="100" r="4"/><path class="w2" d="M148 100 H170 M30 120 H170"/>
+  <path class="g" d="M170 22 H195 A18 18 0 0 1 195 58 H170 Z"/><path class="g" d="M170 92 H195 A18 18 0 0 1 195 128 H170 Z"/>
+  <path class="w2" d="M213 40 H270 V70 H300 M213 110 H270 V90 H300"/><text class="n" x="228" y="34">A</text><text class="n" x="228" y="104">B</text>
+  <path class="g" d="M298 60 Q322 60 344 80 Q322 100 298 100 Q308 80 298 60 Z"/><path class="w2" d="M344 80 H380"/><text class="t2" x="386" y="84">f</text>
+</svg>
+<figcaption>Dê nome aos fios internos (A e B) e resolva por partes.</figcaption>
+</figure>
+<p><span class="mono">A = x<sub>1</sub>x<sub>2</sub></span>, <span class="mono">B = x<sub>2</sub>'x<sub>3</sub></span>, então <span class="mono">f = x<sub>1</sub>x<sub>2</sub> + x<sub>2</sub>'x<sub>3</sub></span>. Digite no simulador abaixo para ver a tabela inteira.</p>
+<logic-sim expr="x1 x2 + x2' x3" heading="Expressão → tabela-verdade"></logic-sim>
+
+<h2 id="universais">5. NAND e NOR são universais</h2>
+<p>Com <b>só NAND</b> (ou só NOR) dá para montar qualquer circuito, porque elas imitam as três operações básicas:</p>
+<ul>
+  <li><b>NOT:</b> um NAND com as entradas ligadas juntas: <span class="mono">(x·x)' = x'</span>.</li>
+  <li><b>AND:</b> um NAND seguido de outro NAND usado como inversor.</li>
+  <li><b>OR:</b> pelo teorema de DeMorgan, <span class="mono">x + y = (x'·y')'</span>: inverta as entradas e passe por um NAND.</li>
+</ul>
+<p>Isso importa porque, em CMOS, NAND e NOR são as portas mais simples de construir (menos transistores que AND e OR). Confira que o OR feito de NANDs é mesmo um OR:</p>
+<logic-sim expr="((x x)' (y y)')'" expr2="x + y" heading="OR feito só com NAND"></logic-sim>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Uma máquina de café só libera a bebida se houver água (a = 1), houver café (c = 1) e a porta estiver fechada (p = 0). Escreva a função e a tabela.</p>
+  <ol class="steps">
+    <li><b>Traduza o “e”:</b> as três condições são necessárias ao mesmo tempo, então é um AND.</li>
+    <li><b>Porta fechada é p = 0:</b> a condição verdadeira é <span class="mono">p'</span>. Logo <span class="mono">L = a·c·p'</span>.</li>
+    <li><b>Tabela:</b> das 8 linhas, só <span class="mono">a c p = 1 1 0</span> dá L = 1 (é a linha 6).</li>
+    <li><b>Circuito:</b> um inversor em p e um AND de três entradas. Ou, só com NAND: <span class="mono">L = ((a·c·p')')'</span>.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld03-which,ld03-eval,ld03-universal" lesson="ld-03"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>(x + y)' não é x' + y'.</b> O certo é <span class="mono">x'·y'</span> (DeMorgan, na <a href="04-algebra.html">próxima lição</a>).</li>
+    <li><b>Precedência:</b> AND antes de OR. <span class="mono">x + yz</span> não é <span class="mono">(x + y)z</span>.</li>
+    <li><b>XOR de várias entradas</b> é 1 com número ímpar de 1s — não “só uma entrada em 1”.</li>
+    <li><b>NAND não é “AND com NOT na entrada”.</b> O inversor fica na saída: <span class="mono">(xy)'</span>, que é igual a <span class="mono">x' + y'</span>, e não a <span class="mono">x'y'</span>.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

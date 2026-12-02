@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verilog combinacional — Lógica Digital</title>
+<meta name="description" content="Módulos, assign, operadores, vetores, always @(*), if e case em Verilog; hierarquia; latches inesperados e prioridade indesejada, com simuladores.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/boolmin.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/sims/logic-sim.js"></script>
+<script defer src="../js/sims/verilog-sim.js"></script>
+<script defer src="../js/quiz/ld-comb.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-07">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 7</p>
+<h1>Verilog combinacional <span class="en">Verilog HDL</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Desenhar portas não escala para milhões delas. Uma <dfn class="term">linguagem de descrição de hardware <span class="en">hardware description language, HDL</span></dfn> descreve o circuito em texto, e a ferramenta de síntese gera as portas. Verilog parece uma linguagem de programação, mas <b>não é um programa</b>: cada linha descreve um pedaço de hardware que existe e funciona ao mesmo tempo que todos os outros. A habilidade central da disciplina é ir do circuito ao Verilog e voltar, com naturalidade.</p>
+</section>
+
+<h2 id="modulo">1. Um módulo</h2>
+<p>Todo circuito é um <dfn class="term">módulo <span class="en">module</span></dfn> com portas de entrada e saída. A função <span class="mono">f = x<sub>1</sub>x<sub>2</sub> + x<sub>2</sub>'x<sub>3</sub></span> da lição 3:</p>
+<pre><code>module exemplo (input x1, x2, x3, output f);
+  assign f = (x1 &amp; x2) | (~x2 &amp; x3);
+endmodule</code></pre>
+<p>O <code>assign</code> é uma <dfn class="term">atribuição contínua <span class="en">continuous assignment</span></dfn>: f está <b>sempre</b> ligado àquela expressão, como um fio saindo de portas. Os operadores bit a bit são <code>~</code> (NOT), <code>&amp;</code> (AND), <code>|</code> (OR) e <code>^</code> (XOR). O simulador traduz para você: digite uma expressão na notação da disciplina e veja a linha <code>assign</code>.</p>
+<logic-sim expr="x1 x2 + x2' x3" verilog heading="Expressão → assign"></logic-sim>
+
+<h2 id="estilos">2. Três estilos para o mesmo circuito</h2>
+<p>Os três abaixo geram o mesmo hardware. Dá para misturá-los no mesmo projeto.</p>
+<div class="wide" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.8rem">
+<div><p class="small"><b>Portas (primitivas)</b> — a saída vem primeiro:</p><pre><code>wire nx2, a, b;
+not (nx2, x2);
+and (a, x1, x2);
+and (b, nx2, x3);
+or  (f, a, b);</code></pre></div>
+<div><p class="small"><b>Fluxo de dados</b> — com <code>assign</code>:</p><pre><code>assign f = x1 &amp; x2
+         | ~x2 &amp; x3;</code></pre></div>
+<div><p class="small"><b>Comportamental</b> — com <code>always</code>:</p><pre><code>reg f;
+always @(*)
+  if (x2) f = x1;
+  else    f = x3;</code></pre></div>
+</div>
+<p>Repare no terceiro: olhando a tabela, quando x2 = 1 a saída é x1, e quando x2 = 0 é x3. O <code>always @(*)</code> recalcula sempre que alguma entrada muda; o <code>@(*)</code> é a <b>lista de sensibilidade</b> automática. Quem recebe valor dentro de <code>always</code> é declarado <code>reg</code> — o que <b>não</b> quer dizer registrador: aqui sai um circuito combinacional comum.</p>
+
+<h2 id="vetores">3. Vetores, números e concatenação</h2>
+<ul>
+  <li><b>Vetores:</b> <code>input [3:0] A</code> é um barramento de 4 fios; <code>A[0]</code> é o LSB, <code>A[3:2]</code> são os dois de cima.</li>
+  <li><b>Números:</b> <code>&lt;bits&gt;'&lt;base&gt;&lt;valor&gt;</code> — <code>4'b1010</code>, <code>8'hA9</code>, <code>6'o52</code>, <code>8'd200</code>. O <code>_</code> só separa visualmente: <code>8'b1010_0011</code>.</li>
+  <li><b>Concatenação e replicação:</b> <code>{a, b}</code> junta vetores (a fica nos bits altos); <code>{4{b}}</code> repete b quatro vezes. Extensão de sinal: <code>{{4{B[3]}}, B}</code>.</li>
+  <li><b>Redução:</b> <code>&amp;A</code>, <code>|A</code>, <code>^A</code> fazem AND, OR e XOR de todos os bits de A, dando 1 bit.</li>
+</ul>
+<p>Precedência, do maior para o menor: <code>! ~ -</code> (unários) → aritméticos → deslocamentos → relacionais → igualdade → bit a bit → lógicos (<code>&amp;&amp; ||</code>) → <code>?:</code>. Na dúvida, parênteses.</p>
+
+<h2 id="hierarquia">4. Hierarquia: módulos dentro de módulos</h2>
+<p>Um projeto grande é feito de módulos pequenos <b>instanciados</b> e ligados por fios (<code>wire</code>). A ligação pode ser por posição ou, mais seguro, por nome:</p>
+<pre><code>module topo (input a, b, c, output y);
+  wire t;
+  exemplo u1 (.x1(a), .x2(b), .x3(c), .f(t));   // ligação por nome
+  exemplo u2 (t, c, a, y);                         // por posição: segue a ordem das portas
+endmodule</code></pre>
+<p>Cada instância é uma cópia física do circuito. <code>u1</code> e <code>u2</code> existem lado a lado, ao mesmo tempo.</p>
+
+<h2 id="latch">5. Perigo 1: faltou um caso, nasce um latch</h2>
+<p>Num <code>always @(*)</code>, se existe algum caminho em que a saída <b>não recebe valor</b> (um <code>if</code> sem <code>else</code>, um <code>case</code> sem <code>default</code> que não cobre tudo), a saída precisa “lembrar” o valor anterior. Lembrar é memória: a ferramenta cria um <dfn class="term">latch <span class="en">latch</span></dfn> que você não pediu. Experimente com o decodificador de semáforo abaixo:</p>
+<latch-sim></latch-sim>
+<p><b>Como evitar:</b> atribua um valor padrão no começo do <code>always</code>, ou cubra todos os casos com <code>else</code>/<code>default</code>.</p>
+
+<h2 id="prioridade">6. Perigo 2: prioridade que você não pediu</h2>
+<p>Uma cadeia <code>if … else if … else if</code> é avaliada em ordem: a primeira condição verdadeira vence. O hardware gerado é uma cadeia de prioridade (como um codificador de prioridade), mesmo que as condições nunca aconteçam juntas. Se elas são mutuamente exclusivas, um <code>case</code> completo descreve a intenção e dá um circuito mais simples.</p>
+<div class="box nota"><h3>Não escreva Verilog como programa</h3><p>Muitas variáveis temporárias e laços fazem o código parecer software, e fica difícil prever o circuito. Escreva de forma que cada trecho corresponda a um bloco que você saberia desenhar, e <b>sempre olhe o circuito que a síntese gerou</b> (no Quartus: <i>RTL Viewer</i>; no navegador: <a href="https://digitaljs.tilk.eu/">DigitalJS</a>).</p></div>
+
+<h2 id="simular">7. Testar: o testbench</h2>
+<p>Um <dfn class="term">testbench</dfn> é um módulo sem portas que instancia o circuito, aplica entradas e mostra as saídas. Ele só serve para simulação (não vira hardware):</p>
+<pre><code>module tb;
+  reg x1, x2, x3; wire f;
+  exemplo dut (x1, x2, x3, f);
+  integer i;
+  initial begin
+    for (i = 0; i &lt; 8; i = i + 1) begin
+      {x1, x2, x3} = i;  #10;
+      $display("%b%b%b -&gt; %b", x1, x2, x3, f);
+    end
+  end
+endmodule</code></pre>
+<p>Para rodar: <code>iverilog -o sim tb.v exemplo.v &amp;&amp; vvp sim</code>. Veja o <a href="../guias/wsl.html">guia do WSL</a> para instalar o Icarus Verilog. O <code>for</code> aqui é legítimo: está no testbench, não no circuito.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Descreva em Verilog um circuito com entrada <code>N[3:0]</code> e saída <code>par</code> que vale 1 quando N tem um número par de bits em 1.</p>
+  <ol class="steps">
+    <li><b>Que função é essa?</b> O XOR de todos os bits vale 1 quando há um número <b>ímpar</b> de 1s. “Par” é o contrário: XNOR.</li>
+    <li><b>Com portas:</b> <code>assign par = ~(N[3] ^ N[2] ^ N[1] ^ N[0]);</code></li>
+    <li><b>Com redução:</b> <code>assign par = ~^N;</code> — o operador de redução XNOR faz o mesmo em uma linha, para qualquer largura.</li>
+    <li><b>Conferindo:</b> N = 0110 → dois 1s → par = 1. N = 0111 → três 1s → par = 0.</li>
+  </ol>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld07-concept,ld07-number,ld07-ops" lesson="ld-07"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b><code>always @(*)</code> incompleto vira latch.</b> Todo caminho precisa atribuir todas as saídas.</li>
+    <li><b><code>reg</code> não é registrador.</b> É só o tipo exigido para quem recebe valor dentro de <code>always</code>.</li>
+    <li><b>Ligação por posição</b> segue a ordem das portas na declaração do módulo — trocar a ordem troca os fios em silêncio. Prefira ligar por nome.</li>
+    <li><b><code>&amp;</code> × <code>&amp;&amp;</code>.</b> <code>&amp;</code> é bit a bit (vetor); <code>&amp;&amp;</code> é lógico (dá 1 bit, verdadeiro/falso).</li>
+    <li><b>Largura dos números.</b> <code>4'b10110</code> tem 5 dígitos e é truncado. Confira quantos bits você declarou.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

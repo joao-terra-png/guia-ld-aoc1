@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Processador monociclo — AOC1</title>
+<meta name="description" content="O processador RISC-V monociclo: componentes, o caminho de cada instrução, a unidade de controle (decodificador principal e da ULA) e o desempenho, com simulador do caminho de dados.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/rvasm.js"></script>
+<script defer src="../js/lib/aoc.js"></script>
+<script defer src="../js/sims/mono-sim.js"></script>
+<script defer src="../js/quiz/aoc.js"></script>
+</head>
+<body data-disc="aoc" data-lesson="aoc-06">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">AOC1 · Lição 6</p>
+<h1>Processador monociclo <span class="en">single-cycle processor</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Este é o primeiro processador completo da disciplina: cada instrução começa e termina em <b>um ciclo de clock</b>. Ele junta tudo o que veio antes — registradores, memória, a <a href="05-ula.html">ULA</a>, muxes e os <a href="03-formatos.html">formatos de instrução</a> — num <dfn class="term">caminho de dados <span class="en">datapath</span></dfn>, e uma <dfn class="term">unidade de controle <span class="en">control unit</span></dfn> que diz a cada mux o que escolher. Entender o monociclo é a base para o <a href="07-multiciclo.html">multiciclo</a> e o <a href="08-pipeline.html">pipeline</a>.</p>
+</section>
+
+<h2 id="passos">1. O que toda instrução faz</h2>
+<p>O processador dos slides implementa um subconjunto do RV32I: <span class="mono">lw</span>, <span class="mono">sw</span>, as de tipo R (<span class="mono">add, sub, and, or, slt</span>), <span class="mono">addi</span> e companhia, <span class="mono">beq</span> e <span class="mono">jal</span>. Toda instrução passa por três passos:</p>
+<ol>
+  <li><b>buscar</b> a instrução na memória, no endereço do PC;</li>
+  <li><b>ler</b> os registradores rs1 e rs2 (os campos estão sempre no mesmo lugar, então isso pode começar antes de saber o tipo);</li>
+  <li><b>executar</b>: usar a ULA e, conforme o tipo, acessar a memória de dados, escrever em rd ou mudar o PC.</li>
+</ol>
+
+<h2 id="pecas">2. As peças</h2>
+<table>
+  <thead><tr><th>Peça</th><th>O que faz</th><th>Tipo</th></tr></thead>
+  <tbody>
+    <tr><td>PC</td><td>registrador de 32 bits com o endereço da instrução atual</td><td>sequencial</td></tr>
+    <tr><td>memória de instruções</td><td>entrada A (endereço) → saída RD (a instrução)</td><td>leitura combinacional</td></tr>
+    <tr><td>banco de registradores</td><td>lê A1 → RD1 e A2 → RD2; escreve WD3 em A3 na borda do clock se WE3 = 1</td><td>leitura combinacional, escrita sequencial</td></tr>
+    <tr><td>Extend</td><td>monta o imediato de 32 bits a partir dos pedaços da instrução (conforme ImmSrc) e estende o sinal</td><td>combinacional</td></tr>
+    <tr><td>ULA</td><td>SrcA op SrcB → ALUResult e Zero</td><td>combinacional</td></tr>
+    <tr><td>memória de dados</td><td>lê A → RD; escreve WD em A na borda se WE = 1</td><td>leitura combinacional, escrita sequencial</td></tr>
+    <tr><td>dois somadores</td><td>PC + 4 (próxima instrução) e PC + ImmExt (destino de desvio/salto)</td><td>combinacional</td></tr>
+  </tbody>
+</table>
+<p>São duas memórias separadas (arquitetura <a href="01-isa.html#vonneumann">Harvard</a>), porque no mesmo ciclo o lw busca a instrução e lê um dado.</p>
+
+<h2 id="caminho">3. O caminho de cada instrução</h2>
+<p>O caminho de dados completo tem três muxes. <b>ALUSrc</b> escolhe a 2ª entrada da ULA (registrador ou imediato), <b>ResultSrc</b> escolhe o que volta ao banco (ULA, memória ou PC + 4) e <b>PCSrc</b> escolhe o próximo PC (PC + 4 ou o destino). Escolha uma instrução e veja o que ela usa. Para treinar para a prova, ligue o <b>Modo prova</b>: os sinais somem e você preenche cada um antes de ver a resposta.</p>
+<mono-sim start="lw"></mono-sim>
+
+<h2 id="controle">4. A unidade de controle</h2>
+<p>A unidade de controle olha o <span class="mono">opcode</span> (e, para a ULA, <span class="mono">funct3</span> e <span class="mono">funct7</span>) e gera os sinais. Ela é dividida em duas partes:</p>
+<ul>
+  <li>o <b>decodificador principal</b>, que a partir do opcode gera RegWrite, ImmSrc, ALUSrc, MemWrite, ResultSrc, Branch, Jump e um código intermediário de 2 bits, <b>ALUOp</b> (tabela no simulador);</li>
+  <li>o <b>decodificador da ULA</b>, que transforma ALUOp + funct3 + funct7 no ALUControl de 3 bits.</li>
+</ul>
+<table>
+  <thead><tr><th>ALUOp</th><th>funct3</th><th>{op₅, funct7₅}</th><th>ALUControl</th><th>Quem usa</th></tr></thead>
+  <tbody class="mono">
+    <tr><td>00</td><td>x</td><td>x</td><td>000 (add)</td><td>lw, sw: endereço = base + imediato</td></tr>
+    <tr><td>01</td><td>x</td><td>x</td><td>001 (sub)</td><td>beq: compara subtraindo</td></tr>
+    <tr><td>10</td><td>000</td><td>11</td><td>001 (sub)</td><td>sub</td></tr>
+    <tr><td>10</td><td>000</td><td>00, 01, 10</td><td>000 (add)</td><td>add, addi</td></tr>
+    <tr><td>10</td><td>010</td><td>x</td><td>101 (slt)</td><td>slt, slti</td></tr>
+    <tr><td>10</td><td>110</td><td>x</td><td>011 (or)</td><td>or, ori</td></tr>
+    <tr><td>10</td><td>111</td><td>x</td><td>010 (and)</td><td>and, andi</td></tr>
+  </tbody>
+</table>
+<p>Por que olhar op₅ (bit 5 do opcode)? No addi, o bit 30 da instrução (onde estaria funct7₅) faz parte do <b>imediato</b>: <span class="mono">addi s2, s0, -7</span> tem esse bit em 1. Só é sub quando a instrução é tipo R (op₅ = 1) <b>e</b> funct7₅ = 1.</p>
+<p>O próximo PC: <span class="mono">PCSrc = Branch · Zero + Jump</span>. E o Extend monta o imediato conforme <b>ImmSrc</b>: 00 = tipo I, 01 = tipo S, 10 = tipo B, 11 = tipo J.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: <span class="mono">sw s1, 8(s0)</span> sinal por sinal</h2>
+  <ol class="steps">
+    <li><b>Busca:</b> PC → memória de instruções. Ao mesmo tempo, PC + 4 é calculado.</li>
+    <li><b>Leitura:</b> rs1 = s0 (a base) sai em RD1; rs2 = s1 (o valor a guardar) sai em RD2.</li>
+    <li><b>Imediato:</b> tipo S, então <b>ImmSrc = 01</b>: Extend junta imm[11:5] e imm[4:0] e estende o sinal → 8.</li>
+    <li><b>ULA:</b> <b>ALUSrc = 1</b> (o imediato, não RD2), <b>ALUOp = 00</b> → ALUControl = 000 (add): ALUResult = s0 + 8.</li>
+    <li><b>Memória:</b> ALUResult vai para A, RD2 (s1) vai para WD e <b>MemWrite = 1</b>: na borda do clock, Mem[s0 + 8] = s1.</li>
+    <li><b>Nada volta ao banco:</b> <b>RegWrite = 0</b>, então ResultSrc não importa (x). Não é desvio: <b>Branch = 0, Jump = 0</b> → PCSrc = 0 → PC = PC + 4.</li>
+  </ol>
+</section>
+
+<h2 id="desempenho">5. Desempenho</h2>
+<p>O período do clock precisa caber a instrução <b>mais lenta</b>, e todas pagam esse tempo. Com atrasos inventados — memória de instruções 200 ps, leitura do banco 100 ps, ULA 150 ps, memória de dados 200 ps, escrita no banco 50 ps:</p>
+<table>
+  <thead><tr><th>Instrução</th><th>Blocos usados</th><th>Tempo</th></tr></thead>
+  <tbody>
+    <tr><td>lw</td><td>busca + leitura + ULA + memória + escrita</td><td>200 + 100 + 150 + 200 + 50 = <b>700 ps</b></td></tr>
+    <tr><td>sw</td><td>busca + leitura + ULA + memória</td><td>650 ps</td></tr>
+    <tr><td>tipo R</td><td>busca + leitura + ULA + escrita</td><td>500 ps</td></tr>
+    <tr><td>beq</td><td>busca + leitura + ULA</td><td>450 ps</td></tr>
+    <tr><td>jal</td><td>busca + escrita (PC + 4 em rd)</td><td>250 ps</td></tr>
+  </tbody>
+</table>
+<p>Clock = 700 ps (o lw). Um programa de 1000 instruções leva 1000 × 700 ps = 0,7 µs, mesmo que quase nenhuma seja lw. Esse desperdício motiva o multiciclo (cada instrução usa só os ciclos de que precisa) e o pipeline (várias instruções ao mesmo tempo).</p>
+
+<section class="box nota" id="atividade-avaliada">
+  <h2 id="pense">Pense antes: o monociclo em Verilog</h2>
+  <p>A simulação <span class="mono">riscv-mono</span> e o lab <span class="mono">06-riscv-mono-leds</span> pedem que você complete o processador em Verilog, e valem nota. Esta página explica o hardware, mas não traz essas linhas. Use as perguntas abaixo para chegar nelas sozinho:</p>
+  <ol>
+    <li>Para cada tipo de instrução, de onde vem o valor escrito em rd? Faça uma tabela tipo → fonte.</li>
+    <li>Quais tipos de instrução escrevem no banco de registradores? Quais escrevem na memória?</li>
+    <li>Como se monta o imediato de cada formato a partir dos bits da instrução? (Volte à <a href="03-formatos.html#imediatos">lição 3</a>.)</li>
+    <li>Em que casos o próximo PC não é PC + 4, e qual é a conta em cada caso?</li>
+  </ol>
+  <p>Teste cada resposta com um programa pequeno e confira os registradores. E saiba explicar cada linha: isso pode ser cobrado.</p>
+</section>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="aoc06-sig,aoc06-time,aoc06-mono" lesson="aoc-06"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>“x” não é 0.</b> É “tanto faz”: o valor não é usado naquela instrução.</li>
+    <li><b>No sw, rs2 vai para a memória</b> (WD), não para a ULA: ALUSrc = 1 escolhe o imediato.</li>
+    <li><b>beq usa a ULA para subtrair</b> (ALUOp = 01) e olha Zero; o destino é calculado por um somador separado.</li>
+    <li><b>Toda instrução leva o período inteiro</b>, mesmo usando menos blocos. Latência no monociclo = período do clock.</li>
+    <li><b>jal escreve PC + 4 em rd</b> (ResultSrc = 10) e muda o PC para PC + imediato, no mesmo ciclo.</li>
+    <li><b>Nomes de outro livro.</b> Figuras do Patterson &amp; Hennessy usam MemtoReg (≈ ResultSrc) e RegDst (que nem existe no RISC-V, porque o rd está sempre no mesmo lugar).</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

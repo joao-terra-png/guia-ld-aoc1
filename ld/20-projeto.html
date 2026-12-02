@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projeto completo: semáforo com botão de pedestre — Lógica Digital</title>
+<meta name="description" content="Um projeto do enunciado ao Verilog: divisão em controle e caminho de dados, máquina de estados, temporizador, registrador de pedido e testbench.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/seq.js"></script>
+<script defer src="../js/sims/fsm-sim.js"></script>
+<script defer src="../js/quiz/ld-seq.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-20">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 20</p>
+<h1>Projeto completo: semáforo com botão de pedestre <span class="en">design example</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>As lições anteriores ensinaram as peças. Esta junta todas num projeto, do enunciado ao Verilog, e mostra a divisão mais importante da disciplina: <b>controle</b> (uma máquina de estados que decide <i>o que</i> fazer) e <b>caminho de dados</b> (registradores, contadores e comparadores que <i>fazem</i>). O processador de AOC é exatamente isso, em escala maior.</p>
+</section>
+
+<h2 id="enunciado">1. O enunciado</h2>
+<p>Um semáforo de carros tem um botão para pedestres. O clock é de 1 Hz (um ciclo por segundo).</p>
+<ul>
+  <li>Normalmente, os carros têm <b>verde</b>.</li>
+  <li>Quando um pedestre aperta o botão, o pedido fica <b>guardado</b> (ele pode soltar o botão).</li>
+  <li>Havendo pedido, e se o verde já durou <b>pelo menos 10 s</b>, o sinal passa a <b>amarelo por 3 s</b>.</li>
+  <li>Depois, <b>vermelho</b> para os carros e <b>verde para o pedestre por 8 s</b>; o pedido é considerado atendido.</li>
+  <li>Então volta ao verde dos carros, e o ciclo recomeça.</li>
+</ul>
+<p>Antes de qualquer circuito, vale escrever um cenário: o pedestre aperta no segundo 4 do verde → o verde continua até o segundo 10 → amarelo de 10 a 12 → pedestre de 13 a 20 → verde de novo.</p>
+
+<h2 id="divisao">2. Controle e caminho de dados</h2>
+<p>O que precisa ser <b>lembrado</b> ou <b>contado</b>?</p>
+<ul>
+  <li><b>Em que fase estamos</b> (verde, amarelo, pedestre) → estado da máquina de controle.</li>
+  <li><b>Há quanto tempo</b> estamos nela → um <b>contador</b> (temporizador) que zera a cada mudança de fase.</li>
+  <li><b>Se alguém apertou</b> o botão → um <b>flip-flop</b> de pedido.</li>
+</ul>
+<p>O temporizador compara a contagem com o limite da fase e gera um sinal <b>f</b> (fim do tempo). A máquina de controle só olha dois bits: <b>p</b> (há pedido) e <b>f</b>. Separar assim deixa a máquina com 3 estados em vez de dezenas (um por segundo).</p>
+<figure>
+<svg viewBox="0 -12 560 182" role="img" aria-label="Diagrama de blocos: o botão alimenta o registrador de pedido, que gera p. O temporizador gera f. A máquina de controle recebe p e f, gera as luzes e manda sinais de volta: zerar o temporizador e limpar o pedido.">
+  <style>.b{fill:var(--surface);stroke:var(--ink);stroke-width:1.8}.c{fill:var(--accent-soft, var(--surface));stroke:var(--accent);stroke-width:2}.w{fill:none;stroke:var(--ink);stroke-width:1.6}.r{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:5 4}.t{font:13px var(--font);fill:var(--ink)}.m{font:12px var(--mono);fill:var(--ink)}</style>
+  <text class="t" x="6" y="44">botão</text><path class="w" d="M50 40 H90"/>
+  <rect class="b" x="90" y="20" width="110" height="40" rx="6"/><text class="t" x="145" y="45" text-anchor="middle">pedido (FF)</text>
+  <rect class="b" x="90" y="100" width="110" height="40" rx="6"/><text class="t" x="145" y="125" text-anchor="middle">temporizador</text>
+  <path class="w" d="M200 40 H290"/><text class="m" x="240" y="34">p</text>
+  <path class="w" d="M200 120 H290"/><text class="m" x="240" y="114">f</text>
+  <rect class="c" x="290" y="20" width="130" height="120" rx="8"/><text class="t" x="355" y="76" text-anchor="middle">controle</text><text class="t" x="355" y="94" text-anchor="middle">(FSM de Moore)</text>
+  <path class="w" d="M420 80 H470"/><text class="t" x="476" y="76">luzes</text><text class="t" x="476" y="92">dos carros</text><text class="t" x="476" y="108">e do pedestre</text>
+  <path class="r" d="M330 140 V160 H145 V140"/><text class="m" x="190" y="156" style="fill:var(--accent)">mudou de estado → zera</text>
+  <path class="r" d="M330 20 V8 H145 V20"/><text class="m" x="190" y="2" style="fill:var(--accent)">fase pedestre → limpa</text>
+</svg>
+<figcaption>O controle lê p e f; o caminho de dados obedece (zera o temporizador, limpa o pedido).</figcaption>
+</figure>
+
+<h2 id="fsm">3. A máquina de controle</h2>
+<p>Três estados, Moore (as luzes dependem só da fase). As entradas estão na ordem <b>p f</b>:</p>
+<ul>
+  <li><b>V</b> (verde carros): vai para A só com <span class="mono">p = 1</span> e <span class="mono">f = 1</span>; senão, fica.</li>
+  <li><b>A</b> (amarelo): vai para P quando <span class="mono">f = 1</span>.</li>
+  <li><b>P</b> (pedestre): volta para V quando <span class="mono">f = 1</span>.</li>
+</ul>
+<p>Saídas, na ordem <b>verde, amarelo, vermelho</b> dos carros e <b>verde do pedestre</b>: V = 100 0, A = 010 0, P = 001 1. Experimente: mude p e f e dê clock.</p>
+<fsm-sim>
+<script type="application/json">
+{ "title": "Controle do semáforo", "kind": "moore", "inputs": ["p", "f"], "outputs": ["Cv", "Ca", "Cr", "Pv"],
+  "states": ["V", "A", "P"], "start": "V",
+  "next": { "V": {"00": "V", "01": "V", "10": "V", "11": "A"},
+            "A": {"00": "A", "01": "P", "10": "A", "11": "P"},
+            "P": {"00": "P", "01": "V", "10": "P", "11": "V"} },
+  "out": { "V": "1000", "A": "0100", "P": "0011" },
+  "desc": { "V": "verde para carros", "A": "amarelo", "P": "vermelho para carros, verde para pedestre" },
+  "codes": { "V": "00", "A": "01", "P": "10" } }
+</script>
+</fsm-sim>
+
+<h2 id="temporizador">4. O temporizador</h2>
+<p>Um contador t de 4 bits (até 15 s basta). Cada fase tem um limite, e <span class="mono">f = (t == limite)</span>:</p>
+<table>
+  <thead><tr><th>fase</th><th>duração</th><th>limite (t vai de 0 até…)</th></tr></thead>
+  <tbody><tr><td>V</td><td>no mínimo 10 s</td><td>9</td></tr><tr><td>A</td><td>3 s</td><td>2</td></tr><tr><td>P</td><td>8 s</td><td>7</td></tr></tbody>
+</table>
+<p>Duas regras: o contador <b>zera</b> quando o estado muda, e <b>para no limite</b> (no verde, f fica em 1 esperando o pedido). O limite “menos um” é o mesmo raciocínio do contador módulo N com reset síncrono (<a href="14-contadores.html#modulo">lição 14</a>).</p>
+
+<h2 id="verilog">5. Tudo em Verilog</h2>
+<pre><code>module semaforo (input clk, Resetn, botao,      // clk de 1 Hz
+                 output reg [2:0] carro,       // {verde, amarelo, vermelho}
+                 output pedestre);
+  localparam V = 2'd0, A = 2'd1, P = 2'd2;
+  reg [1:0] y, Y;          // estado atual e próximo
+  reg [3:0] t, limite;     // temporizador
+  reg pedido;
+  wire f = (t == limite);
+
+  always @(*)                              // limite de cada fase
+    case (y)
+      V: limite = 4'd9;
+      A: limite = 4'd2;
+      default: limite = 4'd7;
+    endcase
+
+  always @(*)                              // próximo estado
+    case (y)
+      V: Y = (pedido &amp;&amp; f) ? A : V;
+      A: Y = f ? P : A;
+      P: Y = f ? V : P;
+      default: Y = V;                      // código 11 não usado
+    endcase
+
+  always @(posedge clk, negedge Resetn)    // estado + temporizador
+    if (!Resetn) begin
+      y &lt;= V;  t &lt;= 0;
+    end else begin
+      y &lt;= Y;
+      if (Y != y)  t &lt;= 0;                 // mudou de fase: zera
+      else if (!f) t &lt;= t + 1;             // conta até o limite e para
+    end
+
+  always @(posedge clk, negedge Resetn)    // registrador do pedido
+    if (!Resetn)        pedido &lt;= 0;
+    else if (y == P)    pedido &lt;= 0;       // atendido
+    else if (botao)     pedido &lt;= 1;
+
+  always @(*)                              // saídas (Moore)
+    case (y)
+      V: carro = 3'b100;
+      A: carro = 3'b010;
+      default: carro = 3'b001;
+    endcase
+  assign pedestre = (y == P);
+endmodule</code></pre>
+<p>Repare como o código segue a figura: um bloco por peça. Cada <code>always @(*)</code> tem <code>default</code> (sem latch); cada bloco com clock usa <code>&lt;=</code>; o reset leva tudo a um estado conhecido.</p>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido: o cenário, ciclo a ciclo</h2>
+  <p>Depois do reset, o pedestre aperta o botão durante o ciclo 4. Acompanhe estado, t, pedido e f.</p>
+  <ol class="steps">
+    <li><b>Ciclos 0–4:</b> estado V, t = 0, 1, 2, 3, 4. No fim do ciclo 4 (borda), <code>pedido</code> vira 1.</li>
+    <li><b>Ciclos 5–9:</b> V, t = 5 … 9. No ciclo 9, t = limite → f = 1 e pedido = 1 → Y = A.</li>
+    <li><b>Ciclos 10–12:</b> estado A; t zerou na mudança: t = 0, 1, 2. No ciclo 12, f = 1 → Y = P. Amarelo durou 3 ciclos.</li>
+    <li><b>Ciclos 13–20:</b> estado P, t = 0 … 7; pedido é limpo na primeira borda em P. No ciclo 20, f = 1 → Y = V.</li>
+    <li><b>Ciclo 21 em diante:</b> V de novo, com pedido = 0. Mesmo depois de t chegar a 9, o semáforo fica verde até alguém apertar. É o cenário da seção 1.</li>
+  </ol>
+</section>
+
+<h2 id="testar">6. Testar antes de ir para a placa</h2>
+<pre><code>module tb;
+  reg clk = 0, Resetn = 0, botao = 0;
+  wire [2:0] carro; wire pedestre;
+  semaforo dut (clk, Resetn, botao, carro, pedestre);
+  always #5 clk = ~clk;                          // 1 ciclo = 10 unidades
+  initial begin
+    $monitor("%4t estado=%d t=%2d pedido=%b carro=%b ped=%b",
+             $time, dut.y, dut.t, dut.pedido, carro, pedestre);
+    #12 Resetn = 1;
+    #40 botao = 1;  #10 botao = 0;               // aperta durante um ciclo
+    #300 $finish;
+  end
+endmodule</code></pre>
+<p>Compare a saída do <code>$monitor</code> com a tabela do exemplo. Na placa, três cuidados: o clock de 50 MHz precisa de um <b>divisor</b> (um contador) para virar 1 Hz; os botões KEY são <b>ativos em 0</b> (use <code>~KEY[1]</code>); e o botão é uma entrada assíncrona, então deve passar por um <b>sincronizador</b> de dois flip-flops (<a href="16-tempo.html#metaestabilidade">lição 16</a>).</p>
+<div class="box nota"><h3>Para praticar</h3><p>Modifique o projeto você mesmo — e explique cada mudança em voz alta, como faria para o professor. (a) Pedestre aperta durante o amarelo: o que acontece hoje? Deveria? (b) Acrescente um modo noturno, com o amarelo piscando, controlado por uma chave. (c) Mostre no display de 7 segmentos quantos segundos faltam para o pedestre. Cada item mexe numa peça diferente: controle, estados novos, caminho de dados.</p></div>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld17-run,ld15-load,ld14-mod,ld16-fmax" lesson="ld-20"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>Não crie um estado por segundo.</b> Tempo é trabalho de contador; a máquina só decide quando trocar de fase.</li>
+    <li><b>O pedido precisa ser lembrado.</b> Ligar o botão direto na máquina faz o pedido sumir quando o pedestre solta.</li>
+    <li><b>Limite “menos um”:</b> contar de 0 a 2 são 3 ciclos.</li>
+    <li><b>Simule antes de gravar.</b> Na placa, um erro aparece só como “a luz não acende”; no testbench, você vê cada sinal.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

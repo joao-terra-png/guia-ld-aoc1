@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Álgebra booleana — Lógica Digital</title>
+<meta name="description" content="Identidades da álgebra booleana, DeMorgan, dualidade, consenso e três jeitos de provar uma igualdade, com simulador de equivalência.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sims.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ldaoc-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../js/core/catalog.js"></script>
+<script defer src="../js/core/site.js"></script>
+<script defer src="../js/core/quiz.js"></script>
+<script defer src="../js/core/simkit.js"></script>
+<script defer src="../js/lib/boolmin.js"></script>
+<script defer src="../js/lib/numsys.js"></script>
+<script defer src="../js/sims/logic-sim.js"></script>
+<script defer src="../js/quiz/ld-comb.js"></script>
+</head>
+<body data-disc="ld" data-lesson="ld-04">
+<div class="layout">
+<aside id="sidebar"></aside>
+<main class="lesson" id="conteudo">
+
+<p class="kicker">Lógica Digital · Lição 4</p>
+<h1>Álgebra booleana <span class="en">Boolean algebra</span></h1>
+
+<section class="box ideia">
+  <h2 id="ideia">Para que serve?</h2>
+  <p>Dois circuitos diferentes podem calcular a mesma função — e um pode custar metade do outro. A <dfn class="term">álgebra booleana <span class="en">Boolean algebra</span></dfn> é o conjunto de regras para transformar uma expressão em outra <b>equivalente</b>. George Boole a publicou em 1849; quase um século depois, Claude Shannon mostrou que ela descreve circuitos de chaves. É a base de toda ferramenta de síntese.</p>
+</section>
+
+<h2 id="identidades">1. As identidades</h2>
+<p>Cada linha tem duas versões, (a) e (b), uma <b>dual</b> da outra. A numeração é a do livro-texto da disciplina; vale a pena se acostumar com ela, porque provas pedem “justifique cada passo”.</p>
+<div class="wide" style="overflow-x:auto">
+<table>
+  <thead><tr><th>#</th><th>nome</th><th>(a)</th><th>(b)</th></tr></thead>
+  <tbody class="mono">
+    <tr><td>5</td><td style="font-family:var(--font)">elemento nulo</td><td>x · 0 = 0</td><td>x + 1 = 1</td></tr>
+    <tr><td>6</td><td style="font-family:var(--font)">elemento neutro</td><td>x · 1 = x</td><td>x + 0 = x</td></tr>
+    <tr><td>7</td><td style="font-family:var(--font)">idempotência</td><td>x · x = x</td><td>x + x = x</td></tr>
+    <tr><td>8</td><td style="font-family:var(--font)">complemento</td><td>x · x' = 0</td><td>x + x' = 1</td></tr>
+    <tr><td>9</td><td style="font-family:var(--font)">involução</td><td colspan="2">(x')' = x</td></tr>
+    <tr><td>10</td><td style="font-family:var(--font)">comutativa</td><td>xy = yx</td><td>x + y = y + x</td></tr>
+    <tr><td>11</td><td style="font-family:var(--font)">associativa</td><td>x(yz) = (xy)z</td><td>x + (y + z) = (x + y) + z</td></tr>
+    <tr><td>12</td><td style="font-family:var(--font)">distributiva</td><td>x(y + z) = xy + xz</td><td>x + yz = (x + y)(x + z)</td></tr>
+    <tr><td>13</td><td style="font-family:var(--font)">absorção</td><td>x + xy = x</td><td>x(x + y) = x</td></tr>
+    <tr><td>14</td><td style="font-family:var(--font)">combinação</td><td>xy + xy' = x</td><td>(x + y)(x + y') = x</td></tr>
+    <tr><td>15</td><td style="font-family:var(--font)">DeMorgan</td><td>(xy)' = x' + y'</td><td>(x + y)' = x'y'</td></tr>
+    <tr><td>16</td><td style="font-family:var(--font)">—</td><td>x + x'y = x + y</td><td>x(x' + y) = xy</td></tr>
+    <tr><td>17</td><td style="font-family:var(--font)">consenso</td><td>xy + yz + x'z = xy + x'z</td><td>(x + y)(y + z)(x' + z) = (x + y)(x' + z)</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Antes delas vêm os <b>axiomas</b> (1 a 4), que só dizem como as operações funcionam com 0 e 1: <span class="mono">0·0 = 0</span>, <span class="mono">1 + 1 = 1</span>, <span class="mono">0' = 1</span> etc.</p>
+<p>Três pontos de atenção:</p>
+<ul>
+  <li><b>12b não existe na álgebra comum</b>: <span class="mono">x + yz = (x + y)(x + z)</span>. Aqui o OR também distribui sobre o AND.</li>
+  <li><b>DeMorgan</b>: para complementar um AND ou um OR, <b>troque o operador e complemente cada termo</b>.</li>
+  <li><b>16</b> é a mais útil para simplificar: o <span class="mono">x'</span> do segundo termo some.</li>
+</ul>
+
+<h2 id="dualidade">2. Dualidade</h2>
+<p>Troque <b>· ↔ +</b> e <b>0 ↔ 1</b> numa identidade verdadeira (sem mexer nas variáveis nem nos complementos) e você obtém outra identidade verdadeira. É por isso que a tabela tem duas colunas: provou a (a), ganhou a (b) de graça. Exemplo: o dual de <span class="mono">x + 1 = 1</span> é <span class="mono">x · 0 = 0</span>.</p>
+
+<h2 id="provar">3. Três jeitos de provar uma igualdade</h2>
+<ol>
+  <li><b>Tabela-verdade:</b> calcule os dois lados em todas as linhas. Sempre funciona, mas cresce com 2<sup>n</sup>. O simulador abaixo faz isso por você.</li>
+  <li><b>Manipulação algébrica:</b> parta de um lado e aplique identidades até chegar ao outro, justificando cada passo.</li>
+  <li><b>Diagrama de Venn:</b> cada variável é um conjunto; AND é interseção, OR é união, NOT é o complemento. Se as regiões sombreadas coincidem, as expressões são iguais.</li>
+</ol>
+<logic-sim expr="(x y)'" expr2="x' + y'" heading="Prova por tabela: teste DeMorgan (e tente errar de propósito: x'y')"></logic-sim>
+
+<figure>
+<svg viewBox="0 0 360 230" role="img" aria-label="Diagrama de Venn de x, y e z. A região xy está pintada de uma cor, a região x'z de outra, e a região yz, contornada, fica inteira dentro das duas pintadas: o termo yz é redundante.">
+  <defs>
+    <clipPath id="cx"><circle cx="140" cy="90" r="62"/></clipPath>
+    <clipPath id="cy"><circle cx="215" cy="90" r="62"/></clipPath>
+    <mask id="mz"><rect x="0" y="0" width="360" height="230" fill="#000"/><circle cx="178" cy="150" r="62" fill="#fff"/><circle cx="140" cy="90" r="62" fill="#000"/></mask>
+  </defs>
+  <style>.c{fill:none;stroke:var(--ink);stroke-width:1.6}.l{font:15px var(--mono);fill:var(--ink);font-weight:700}.k{font:12px var(--font);fill:var(--ink)}</style>
+  <circle cx="215" cy="90" r="62" clip-path="url(#cx)" style="fill:var(--info);opacity:.35"/>
+  <rect x="0" y="0" width="360" height="230" mask="url(#mz)" style="fill:var(--warn);opacity:.35"/>
+  <circle cx="178" cy="150" r="62" clip-path="url(#cy)" style="fill:none;stroke:var(--bad);stroke-width:3;stroke-dasharray:5 4"/>
+  <circle class="c" cx="140" cy="90" r="62"/><circle class="c" cx="215" cy="90" r="62"/><circle class="c" cx="178" cy="150" r="62"/>
+  <text class="l" x="92" y="52">x</text><text class="l" x="258" y="52">y</text><text class="l" x="178" y="222" text-anchor="middle">z</text>
+  <rect x="285" y="120" width="14" height="10" style="fill:var(--info);opacity:.5"/><text class="k" x="304" y="129">xy</text>
+  <rect x="285" y="140" width="14" height="10" style="fill:var(--warn);opacity:.5"/><text class="k" x="304" y="149">x'z</text>
+  <rect x="285" y="160" width="14" height="10" style="fill:none;stroke:var(--bad);stroke-width:2;stroke-dasharray:3 2"/><text class="k" x="304" y="169">yz</text>
+</svg>
+<figcaption>Consenso: a região yz (tracejada) já está coberta por xy e x'z. Somar yz não muda nada.</figcaption>
+</figure>
+
+<h2 id="simplificar">4. Estratégia para simplificar</h2>
+<p>Não há receita fixa — por isso, a partir da <a href="06-karnaugh.html">lição 6</a>, usamos mapas de Karnaugh. Mas estas buscas resolvem quase tudo:</p>
+<ol>
+  <li><b>Fatorar</b> e procurar <span class="mono">x + x' = 1</span> (8b): <span class="mono">xy + xy' = x(y + y') = x</span>.</li>
+  <li><b>Absorção</b> (13): um termo que contém outro inteiro some. <span class="mono">x + xyz = x</span>.</li>
+  <li><b>Identidade 16:</b> <span class="mono">x + x'y = x + y</span>.</li>
+  <li><b>Consenso</b> (17): o termo formado pelas “sobras” de dois termos com x e x' é redundante.</li>
+  <li><b>Idempotência ao contrário</b> (7): às vezes vale <b>duplicar</b> um termo para usá-lo em duas combinações.</li>
+</ol>
+
+<section class="box exemplo">
+  <h2 id="exemplo">Exemplo resolvido</h2>
+  <p>Prove que <span class="mono">(x + y)(x' + z) = xz + x'y</span>.</p>
+  <ol class="steps">
+    <li><b>Distributiva (12a), duas vezes:</b> <span class="mono">(x + y)(x' + z) = xx' + xz + yx' + yz</span>.</li>
+    <li><b>Complemento (8a):</b> <span class="mono">xx' = 0</span>; <b>elemento neutro (6b):</b> o 0 some. Fica <span class="mono">xz + x'y + yz</span> (com comutativa, 10).</li>
+    <li><b>Consenso (17a):</b> <span class="mono">xz</span> e <span class="mono">x'y</span> têm x e x'; as sobras são z e y, então <span class="mono">yz</span> é redundante.</li>
+    <li><b>Resultado:</b> <span class="mono">xz + x'y</span>. ∎ Confira no simulador digitando as duas expressões.</li>
+  </ol>
+</section>
+<logic-sim expr="(x + y)(x' + z)" expr2="x z + x' y" heading="Confira a prova"></logic-sim>
+
+<section class="box teste">
+  <h2 id="teste">Teste-se</h2>
+  <quiz-box gens="ld04-demorgan,ld04-identity,ld04-simplify" lesson="ld-04"></quiz-box>
+</section>
+
+<section class="box cuidado">
+  <h2 id="cuidado">Cuidado</h2>
+  <ol>
+    <li><b>DeMorgan pela metade.</b> <span class="mono">(x + y)'</span> é <span class="mono">x'y'</span>: troca o operador <b>e</b> complementa os termos.</li>
+    <li><b>Complemento de termo inteiro.</b> <span class="mono">(xy)'</span> ≠ <span class="mono">x'y'</span>. A barra sobre o produto não é a barra sobre cada letra.</li>
+    <li><b>Dualidade não mexe nos complementos.</b> Troque só · ↔ + e 0 ↔ 1.</li>
+    <li><b>“Cancelar” não existe.</b> De <span class="mono">x + y = x + z</span> não dá para concluir <span class="mono">y = z</span> (tente x = 1).</li>
+    <li><b>Prova por exemplos não vale.</b> Testar algumas linhas não prova nada; tem de ser a tabela inteira ou passos justificados.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>
