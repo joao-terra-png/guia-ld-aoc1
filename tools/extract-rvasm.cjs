@@ -19,6 +19,31 @@ if (require.main === module) {
  * o riscv64-unknown-elf-as). Arquivo GERADO por tools/extract-rvasm.cjs: não edite o
  * trecho entre os marcadores; ele é cópia literal do simulador original.
  * Layout fixo do Lab 10: .text em 0x000, .data em 0x200, memória de 1 KB.
+ *
+ * Origem: Simulador DE0-CV, https://github.com/joao-terra-png/simulador-de0-cv
+ * Este trecho veio de lá e segue a licença daquele projeto:
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 joao-terra-png e colaboradores
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
  */
 (function (root) {
 'use strict';

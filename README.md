@@ -1,5 +1,9 @@
 # Guia interativo — Lógica Digital e AOC1
 
+### 🌐 Acesse o site: **<https://joao-terra-png.github.io/guia-ld-aoc1/>**
+
+Funciona no computador e no celular e, depois da primeira visita, também sem internet.
+
 > 🤖 **Este projeto foi feito com inteligência artificial.** O código, os textos, os simuladores, as questões e os testes foram escritos pelo **Claude** (IA da Anthropic), em conversa com um estudante. Detalhes na seção [Feito com IA](#feito-com-ia).
 
 Site de estudo para **Lógica Digital (LD)** e **Arquitetura e Organização de Computadores 1 (AOC1)**, feito para quem está no 1º ou 2º semestre. Cada lição tem:
@@ -72,14 +76,14 @@ O que é conferido:
 
 Para rodar um arquivo só: `node tests/run.cjs boolmin`.
 
-## Publicar no GitHub Pages (de graça)
+## Publicar a sua própria cópia no GitHub Pages (de graça)
 
-Você faz isso na sua conta; não precisa de terminal. O repositório local já está pronto, com commits, na branch `main`.
+O site oficial já está no ar (link no topo). Se quiser a sua própria versão, por exemplo para adaptar a outra turma, baixe o código (ou faça um *fork*) e siga os passos abaixo. Não precisa de terminal.
 
 ### Opção A — GitHub Desktop (recomendado, facilita as atualizações)
 
 1. Instale o [GitHub Desktop](https://desktop.github.com) e entre com a sua conta.
-2. **File → Add local repository…** e escolha esta pasta (`Guia LD e AOC`).
+2. **File → Add local repository…** e escolha a pasta do projeto.
 3. Clique em **Publish repository**.
    - Escolha um nome, por exemplo `guia-ld-aoc`.
    - **Desmarque** "Keep this code private": no plano gratuito, o GitHub Pages só funciona com repositório público.
@@ -150,7 +154,7 @@ sw.js, manifest.webmanifest   modo offline (PWA)
 ## Material das disciplinas e ferramentas
 
 - **Simulador DE0-CV:** <https://joao-terra-png.github.io/simulador-de0-cv/>, com código em [joao-terra-png/simulador-de0-cv](https://github.com/joao-terra-png/simulador-de0-cv). Testa os labs de FPGA no navegador (LEDs, displays, VGA, RISC-V, formas de onda) sem esperar a síntese.
-- **Repositórios das disciplinas** (Prof. Ricardo Menotti, DC-UFSCar):
+- **Repositórios das disciplinas** (Prof. Ricardo Menotti, DC-UFSCar, responsável pela parte prática: labs e simulações):
 
 | Repositório | O que tem | Licença |
 |---|---|---|
@@ -173,12 +177,12 @@ Este site é para **estudar**, não para entregar atividade pronta:
 
 - **Uso de IA:** o site foi escrito com ajuda do **Claude** (Anthropic): textos, simuladores, questões e testes saíram de conversas com a IA, a partir dos resumos das disciplinas. Os commits feitos assim levam a linha `Co-Authored-By: Claude`. Vale aqui o mesmo conselho da seção [Uso responsável](#uso-responsável): IA ajuda a estudar, mas quem responde pelo que entrega é você.
 - **Conteúdo** (textos, desenhos, exemplos, exercícios e simuladores): original, escrito a partir dos resumos das disciplinas e conferido com os simuladores. Nenhum slide, lista, imagem ou código de lab dos repositórios acima foi copiado para cá: eles são citados e linkados.
-- **Organização das disciplinas** (ordem dos tópicos, nomes dos sinais do `riscvmulti.sv`, fluxo das atividades com `setup.sh`/`run.sh`): segue os repositórios públicos do **Prof. Ricardo Menotti** (DC-UFSCar), listados acima.
+- **Parte prática das disciplinas** (labs, simulações, nomes dos sinais do `riscvmulti.sv`, fluxo das atividades com `setup.sh`/`run.sh`): **Prof. Ricardo Menotti** (DC-UFSCar), nos repositórios públicos listados acima.
 - **Montador RISC-V** (`js/lib/rvasm.js`): extraído do [Simulador DE0-CV](https://github.com/joao-terra-png/simulador-de0-cv) (MIT), onde foi validado contra o GNU `as`.
 - **Processador multiciclo:** o modelo segue o comportamento do `riscvmulti.sv` do Lab 10, que por sua vez é adaptado do [FemtoRV/From Blinker to RISC-V](https://github.com/BrunoLevy/learn-fpga/tree/master/FemtoRV/TUTORIALS/FROM_BLINKER_TO_RISCV), de **Bruno Levy**. A FSM S0–S10 vem do livro *Digital Design and Computer Architecture, RISC-V Edition*, de **S. Harris e D. Harris**, como apresentada nos slides de AOC1.
 - **Guia de WSL:** baseado nas instruções públicas de [menotti/aoc/labs](https://github.com/menotti/aoc/tree/main/labs) e dos modelos da [DC-UFSCar](https://github.com/DC-UFSCar). Veja também o [tutorial de simulação do vLab/DC](https://www.vlab.dc.ufscar.br/tutoriais/Sim/#wsl).
 - **Lógica Digital:** a sequência dos tópicos, a notação e a numeração das identidades booleanas seguem os slides dos **Profs. Ricardo Menotti e Luciano de Oliveira Neris**, baseados no livro *Fundamentals of Digital Logic with Verilog Design*, de **S. Brown e Z. Vranesic** (3ª ed.). Os exemplos resolvidos, os circuitos e as máquinas de estados das lições são originais, escolhidos para não coincidir com os labs e as simulações avaliadas.
-- **AOC1:** a sequência dos tópicos segue os slides do **Prof. Ricardo Menotti**, baseados em *Digital Design and Computer Architecture, RISC-V Edition*, de **S. Harris e D. Harris** (monociclo, multiciclo, pipeline, tabelas de controle), e em *Computer Organization and Design: The Hardware/Software Interface*, de **D. Patterson e J. Hennessy** (ULA, multiplicação e divisão, ponto flutuante, cache e memória virtual). Os programas, sequências de endereços, atrasos e números dos exemplos são originais e não reproduzem os do livro nem os das atividades avaliadas.
+- **AOC1 (teoria):** a sequência dos tópicos segue os slides do **Prof. Luciano de Oliveira Neris**, baseados em *Digital Design and Computer Architecture, RISC-V Edition*, de **S. Harris e D. Harris** (monociclo, multiciclo, pipeline, tabelas de controle), e em *Computer Organization and Design: The Hardware/Software Interface*, de **D. Patterson e J. Hennessy** (ULA, multiplicação e divisão, ponto flutuante, cache e memória virtual). Os programas, sequências de endereços, atrasos e números dos exemplos são originais e não reproduzem os do livro nem os das atividades avaliadas. A parte prática de AOC1 (labs na placa e simulações) é do **Prof. Ricardo Menotti**.
 - **Livro de apoio de LD:** R. Menotti e R. S. Ferreira, *Introdução à Lógica Digital com Verilog*, 2023.
 
 Este é um material de estudo feito por um estudante, com ajuda de IA; não é material oficial da UFSCar nem das disciplinas. Em caso de diferença, vale o que foi passado em aula.
