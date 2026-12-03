@@ -4,7 +4,7 @@
  * então uma versão nova aparece a partir da visita seguinte.
  * A lista abaixo é gerada por `node tools/update-sw.cjs` (rode depois de criar/remover arquivos).
  */
-const VERSION = '451bd155bf';
+const VERSION = 'a0b60ffec0';
 const PRECACHE = [
   './',
   './aoc/01-isa.html',
