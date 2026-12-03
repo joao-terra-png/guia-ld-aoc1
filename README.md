@@ -2,6 +2,8 @@
 
 ### 🌐 Acesse o site: **<https://joao-terra-png.github.io/guia-ld-aoc1/>**
 
+[![Código: MIT](https://img.shields.io/badge/c%C3%B3digo-MIT-blue.svg)](LICENSE) [![Conteúdo: CC BY 4.0](https://img.shields.io/badge/conte%C3%BAdo-CC%20BY%204.0-lightgrey.svg)](LICENSE-CONTEUDO.md)
+
 Funciona no computador e no celular e, depois da primeira visita, também sem internet.
 
 > 🤖 **Este projeto foi feito com inteligência artificial.** O código, os textos, os simuladores, as questões e os testes foram escritos pelo **Claude** (IA da Anthropic), em conversa com um estudante. Detalhes na seção [Feito com IA](#feito-com-ia).
@@ -184,5 +186,12 @@ Este site é para **estudar**, não para entregar atividade pronta:
 - **Lógica Digital:** a sequência dos tópicos, a notação e a numeração das identidades booleanas seguem os slides dos **Profs. Ricardo Menotti e Luciano de Oliveira Neris**, baseados no livro *Fundamentals of Digital Logic with Verilog Design*, de **S. Brown e Z. Vranesic** (3ª ed.). Os exemplos resolvidos, os circuitos e as máquinas de estados das lições são originais, escolhidos para não coincidir com os labs e as simulações avaliadas.
 - **AOC1 (teoria):** a sequência dos tópicos segue os slides do **Prof. Luciano de Oliveira Neris**, baseados em *Digital Design and Computer Architecture, RISC-V Edition*, de **S. Harris e D. Harris** (monociclo, multiciclo, pipeline, tabelas de controle), e em *Computer Organization and Design: The Hardware/Software Interface*, de **D. Patterson e J. Hennessy** (ULA, multiplicação e divisão, ponto flutuante, cache e memória virtual). Os programas, sequências de endereços, atrasos e números dos exemplos são originais e não reproduzem os do livro nem os das atividades avaliadas. A parte prática de AOC1 (labs na placa e simulações) é do **Prof. Ricardo Menotti**.
 - **Livro de apoio de LD:** R. Menotti e R. S. Ferreira, *Introdução à Lógica Digital com Verilog*, 2023.
+
+## Licença
+
+- **Código** (JavaScript, CSS, testes, ferramentas e a estrutura das páginas): [MIT](LICENSE).
+- **Conteúdo didático** (textos das lições e guias, exemplos, questões e desenhos): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br). Pode copiar, adaptar e redistribuir, desde que dê o crédito e indique se fez alterações.
+
+Os detalhes, e o que **não** está coberto (material dos professores, livros citados, marcas), estão em [LICENSE-CONTEUDO.md](LICENSE-CONTEUDO.md).
 
 Este é um material de estudo feito por um estudante, com ajuda de IA; não é material oficial da UFSCar nem das disciplinas. Em caso de diferença, vale o que foi passado em aula.
